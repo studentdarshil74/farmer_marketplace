@@ -1,0 +1,112 @@
+{
+  "project_name": "KisanConnect AI - Digital Agricultural Marketplace",
+  "theme_strategy": {
+    "primary_archetype": "ORGANIC & EARTHY + TACTICAL DATA PRECISION",
+    "mode": "Light-primary with high-contrast tactical dark elements for AI charts & maps",
+    "regional_context": "South India / Coastal Karnataka (Udupi, Mangalore, Kundapura, Bangalore) using INR (₹)",
+    "emotional_tone": "Trustworthy, fresh, empowering, algorithmic precision, farm-to-table authenticity"
+  },
+  "colors": {
+    "background": {
+      "light": "#FAF8F5",
+      "card_light": "#FFFFFF",
+      "dark_accent": "#0D1F18",
+      "glass_light": "rgba(255, 255, 255, 0.85)",
+      "glass_dark": "rgba(13, 31, 24, 0.85)"
+    },
+    "brand": {
+      "primary_emerald": "#134E3A",
+      "emerald_hover": "#0E3B2C",
+      "accent_terracotta": "#D96B27",
+      "terracotta_hover": "#B8541A",
+      "secondary_sage": "#E2E8F0",
+      "gold_badge": "#D97706"
+    },
+    "text": {
+      "primary_dark": "#1A2E26",
+      "secondary_muted": "#4A5D55",
+      "light_on_dark": "#F3F7F5",
+      "muted_on_dark": "#94A3B8"
+    },
+    "status": {
+      "success_green": "#10B981",
+      "warning_amber": "#F59E0B",
+      "danger_red": "#EF4444",
+      "info_blue": "#3B82F6",
+      "ai_sparkle_purple": "#8B5CF6"
+    },
+    "forbidden_colors": [
+      "#7351B7",
+      "#1B93A4",
+      "#000000"
+    ]
+  },
+  "typography": {
+    "font_files_type": ".js files (React JavaScript)",
+    "headline_font": "Outfit, sans-serif",
+    "body_font": "Plus Jakarta Sans, sans-serif",
+    "mono_font": "JetBrains Mono, monospace",
+    "font_scale": {
+      "h1_hero": "text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight",
+      "h2_section": "text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight",
+      "h3_card": "text-xl sm:text-2xl font-semibold",
+      "h4_widget": "text-lg sm:text-xl font-medium",
+      "body_main": "text-base leading-relaxed",
+      "body_small": "text-sm text-muted-foreground",
+      "label_overline": "text-xs uppercase font-bold tracking-widest text-emerald-800"
+    }
+  },
+  "spacing_and_layout": {
+    "generous_spacing": "Use 2x-3x standard padding (e.g. p-6 to p-12 for containers, py-16 for landing sections)",
+    "bento_grid_marketing": "grid grid-cols-1 md:grid-cols-8 lg:grid-cols-12 gap-6 lg:gap-8",
+    "dashboard_grid": "grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6",
+    "header_rules": "Sticky top-0 z-50 backdrop-blur-md bg-white/90 dark:bg-emerald-950/90 border-b border-emerald-900/10. Header MUST NOT be fully transparent."
+  },
+  "component_strategies": {
+    "consumer_marketplace": "Amazon-inspired multi-grid with location filters (Udupi, Mangalore, Bangalore), farm origin tags, organic certification badges, star reviews, and quick add-to-cart.",
+    "bulk_bidding_marketplace": "Collective bidding cards displaying required metric tons, aggregate farmer pool progress bar (% fulfilled), live aggregate timer, and AI Best Match Score badge (% match based on distance + crop rating).",
+    "ai_farm_advisor": "Interactive regional demand-supply opportunity map, simulated price trend charts (Recharts), profitability score metrics, and high-yield crop switch recommendations.",
+    "shared_logistics_route": "Step-by-step visual interactive node cards (Farmer Origin -> Local Hub -> Highway Route -> Urban Wholesaler), combined vehicle payload capacity bar (kg/tons), and split freight cost calculation.",
+    "role_quick_demo": "1-Click quick role switcher bar (Farmer / Consumer / Bulk Buyer / Admin) persistently accessible or easily accessible in top header with sample pre-loaded credentials."
+  },
+  "image_urls": {
+    "hero_banner": {
+      "url": "https://images.unsplash.com/photo-1566385101042-1a0aa0c1268c?crop=entropy&cs=srgb&fm=jpg&q=85",
+      "description": "Lush vibrant array of fresh organic South Indian farm vegetables"
+    },
+    "farmer_portrait_1": {
+      "url": "https://images.unsplash.com/photo-1627829382469-f4bce7df99ba?crop=entropy&cs=srgb&fm=jpg&q=85",
+      "description": "Proud local Karnataka farmer standing in green farmland holding harvest tool"
+    },
+    "farmer_portrait_2": {
+      "url": "https://images.unsplash.com/photo-1627475320102-d73fcb4eb427?crop=entropy&cs=srgb&fm=jpg&q=85",
+      "description": "Farmer standing in lush green field near Udupi coastal plain"
+    },
+    "produce_basket": {
+      "url": "https://images.unsplash.com/photo-1659822887922-c1386185cc6b?crop=entropy&cs=srgb&fm=jpg&q=85",
+      "description": "Freshly harvested organic vegetables in eco basket"
+    },
+    "produce_display": {
+      "url": "https://images.unsplash.com/photo-1489450278009-822e9be04dff?crop=entropy&cs=srgb&fm=jpg&q=85",
+      "description": "High-density fresh produce market stall display"
+    },
+    "logistics_truck": {
+      "url": "https://images.unsplash.com/photo-1592015283179-2fe84bca2cb0?crop=entropy&cs=srgb&fm=jpg&q=85",
+      "description": "Cold-chain farm produce delivery truck on Karnataka highway route"
+    }
+  },
+  "general_ui_ux_guidelines": [
+    "All interactive elements (buttons, inputs, links, tabs, dropdowns, modals, cards) MUST include a clear `data-testid` attribute using kebab-case role naming (e.g., data-testid='farmer-listing-add-button', data-testid='cart-checkout-button').",
+    "All code files must be `.js` React components, maintaining seamless compatibility with the workspace environment.",
+    "Ensure high text contrast ratios (minimum 4.5:1 WCAG AA) for dark greens, terracottas, and stone backgrounds.",
+    "In corporate/dashboard cards, prefer subtle borders (`border border-emerald-900/10`) over heavy drop shadows.",
+    "Always display Indian Rupee symbol (₹) formatted properly with local currency metrics (e.g. ₹42/kg, ₹1,20,000 bulk value).",
+    "Micro-interactions: Hover lift (`hover:-translate-y-0.5 transition-transform duration-200`), smooth tab switches, interactive map node highlights, and real-time calculation counters."
+  ],
+  "instructions_to_main_agent": [
+    "Read `/app/design_guidelines.json` to guide component construction, color palette usage, and data-testid attributes.",
+    "Build a rich, feature-complete application with all required user flows: Landing, Consumer Storefront, Bulk Order Bidding, Farmer Dashboard & Produce CRUD, AI Advisor with Market Trend Charts, Shared Logistics Route Optimizer, and Admin Control Panel.",
+    "Implement persistent or top-bar 1-click demo login buttons for Farmer, Consumer, Bulk Buyer, and Admin roles for instant verification.",
+    "Use Lucide-React icons extensively for agricultural metrics (Sprout, Truck, TrendingUp, Scale, MapPin, ShieldCheck, DollarSign/IndianRupee, ShoppingCart, Users, Award)."
+  ]
+}
