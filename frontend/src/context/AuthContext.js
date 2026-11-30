@@ -27,20 +27,18 @@ export const AuthProvider = ({ children }) => {
   // Check current session
   const checkAuth = async () => {
     try {
-      // If returning from OAuth callback with session_id, AuthCallback handles exchange
+      // CRITICAL: If returning from OAuth callback, skip the /me check.
+      // AuthCallback will exchange the session_id and establish the session first.
       if (window.location.hash?.includes('session_id=')) {
         setLoading(false);
         return;
       }
-      const currentToken = token || localStorage.getItem('kisan_token');
-      if (!currentToken) {
+      if (!token) {
         setUser(null);
         setLoading(false);
         return;
       }
-      axios.defaults.headers.common['Authorization'] = `Bearer ${currentToken}`;
       const res = await axios.get(`${API}/auth/me`);
-      setToken(currentToken);
       setUser(res.data);
       if (res.data.location) {
         setUserLocation(res.data.location);
@@ -48,12 +46,8 @@ export const AuthProvider = ({ children }) => {
       }
     } catch (err) {
       console.warn('Session check failed or expired');
-      if (!window.location.hash?.includes('session_id=')) {
-        setToken(null);
-        setUser(null);
-        localStorage.removeItem('kisan_token');
-        delete axios.defaults.headers.common['Authorization'];
-      }
+      setToken(null);
+      setUser(null);
     } finally {
       setLoading(false);
     }
@@ -62,55 +56,6 @@ export const AuthProvider = ({ children }) => {
   useEffect(() => {
     checkAuth();
   }, [token]);
-
-  const setSession = (newToken, newUser) => {
-    if (newToken) {
-      setToken(newToken);
-      localStorage.setItem('kisan_token', newToken);
-      axios.defaults.headers.common['Authorization'] = `Bearer ${newToken}`;
-    }
-    if (newUser) {
-      setUser(newUser);
-      if (newUser.location) {
-        setUserLocation(newUser.location);
-        localStorage.setItem('kisan_location', newUser.location);
-      }
-    }
-    setLoading(false);
-  };
-
-  const socialLogin = async ({ email, name, role = 'consumer', provider = 'google', location = 'Manipal' }) => {
-    try {
-      setLoading(true);
-      const res = await axios.post(`${API}/auth/social-login`, {
-        provider,
-        email,
-        name: name || 'Google User',
-        role,
-        location
-      });
-      const receivedToken = res.data.token;
-      const receivedUser = res.data.user;
-
-      setToken(receivedToken);
-      setUser(receivedUser);
-      localStorage.setItem('kisan_token', receivedToken);
-      axios.defaults.headers.common['Authorization'] = `Bearer ${receivedToken}`;
-
-      if (receivedUser?.location) {
-        setUserLocation(receivedUser.location);
-        localStorage.setItem('kisan_location', receivedUser.location);
-      }
-      toast.success(`Signed in as ${receivedUser.name}!`);
-      return receivedUser;
-    } catch (err) {
-      const msg = err.response?.data?.detail || 'Google sign-in failed. Please try again.';
-      toast.error(msg);
-      throw new Error(msg);
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const login = async (email, password) => {
     try {
@@ -197,8 +142,6 @@ export const AuthProvider = ({ children }) => {
         login,
         register,
         demoLogin,
-        socialLogin,
-        setSession,
         logout,
         checkAuth,
         API

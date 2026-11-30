@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../components/common/LanguageProvider';
-import GoogleAuthModal from '../components/auth/GoogleAuthModal';
 import { 
   Sprout, 
   Lock, 
@@ -23,8 +22,6 @@ export default function LoginPage() {
 
   // Tab: 'email', 'phone', or 'social'
   const [authMode, setAuthMode] = useState('email');
-  const [showGoogleModal, setShowGoogleModal] = useState(false);
-  const [googleModalRole, setGoogleModalRole] = useState('farmer');
 
   // Email form
   const [email, setEmail] = useState('');
@@ -72,8 +69,10 @@ export default function LoginPage() {
   };
 
   const handleGoogleSocialLogin = (roleChoice) => {
-    setGoogleModalRole(roleChoice);
-    setShowGoogleModal(true);
+    // REMINDER: DO NOT HARDCODE THE URL, OR ADD ANY FALLBACKS OR REDIRECT URLS, THIS BREAKS THE AUTH
+    localStorage.setItem('kisan_oauth_pending_role', roleChoice);
+    const redirectUrl = window.location.origin + (roleChoice === 'farmer' ? '/farmer/dashboard' : '/marketplace');
+    window.location.href = `https://auth.emergentagent.com/?redirect=${encodeURIComponent(redirectUrl)}`;
   };
 
   const handleQuickDemo = async (role) => {
@@ -326,14 +325,6 @@ export default function LoginPage() {
         </div>
 
       </div>
-
-      <GoogleAuthModal
-        isOpen={showGoogleModal}
-        onClose={() => setShowGoogleModal(false)}
-        role={googleModalRole}
-        defaultName=""
-        defaultLocation="Udupi"
-      />
     </div>
   );
 }

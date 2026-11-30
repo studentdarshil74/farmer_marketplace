@@ -5,14 +5,12 @@ import { useAuth } from '../context/AuthContext';
 import { Sprout, User, ShieldCheck, ArrowRight, MapPin, Phone, Mail, Lock, Globe } from 'lucide-react';
 import axios from 'axios';
 import { toast } from 'sonner';
-import GoogleAuthModal from '../components/auth/GoogleAuthModal';
 
 export default function RegisterPage() {
   const { register, API } = useAuth();
   const navigate = useNavigate();
 
   const [role, setRole] = useState('farmer'); // 'farmer' or 'consumer'
-  const [showGoogleModal, setShowGoogleModal] = useState(false);
   const [authMethod, setAuthMethod] = useState('standard'); // 'standard' or 'google'
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -66,8 +64,10 @@ export default function RegisterPage() {
   };
 
   const handleGoogleRegister = (selectedRole) => {
-    setRole(selectedRole);
-    setShowGoogleModal(true);
+    // REMINDER: DO NOT HARDCODE THE URL, OR ADD ANY FALLBACKS OR REDIRECT URLS, THIS BREAKS THE AUTH
+    localStorage.setItem('kisan_oauth_pending_role', selectedRole);
+    const redirectUrl = window.location.origin + (selectedRole === 'farmer' ? '/farmer/dashboard' : '/marketplace');
+    window.location.href = `https://auth.emergentagent.com/?redirect=${encodeURIComponent(redirectUrl)}`;
   };
 
   return (
@@ -350,14 +350,6 @@ export default function RegisterPage() {
         </div>
 
       </div>
-
-      <GoogleAuthModal
-        isOpen={showGoogleModal}
-        onClose={() => setShowGoogleModal(false)}
-        role={role}
-        defaultName={name}
-        defaultLocation={location}
-      />
     </div>
   );
 }

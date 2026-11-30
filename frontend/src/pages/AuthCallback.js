@@ -2,11 +2,9 @@ import React, { useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { toast } from 'sonner';
-import { useAuth } from '../context/AuthContext';
 
 export default function AuthCallback() {
   const navigate = useNavigate();
-  const { setSession } = useAuth();
   const hasProcessed = useRef(false);
 
   useEffect(() => {
@@ -29,51 +27,37 @@ export default function AuthCallback() {
         localStorage.removeItem('kisan_oauth_pending_role');
 
         const BACKEND_URL = process.env.REACT_APP_BACKEND_URL || '';
-        let res;
-        try {
-          res = await axios.post(
-            `${BACKEND_URL}/api/auth/emergent-session`,
-            { session_id: sessionId, role: preferredRole },
-            { withCredentials: true }
-          );
-        } catch (apiErr) {
-          console.warn('Emergent session exchange failed, falling back to direct social auth:', apiErr);
-          res = await axios.post(
-            `${BACKEND_URL}/api/auth/social-login`,
-            {
-              provider: 'google',
-              email: `google.user.${sessionId.slice(0, 8)}@gmail.com`,
-              name: 'Google User',
-              role: preferredRole,
-              location: 'Manipal'
-            },
-            { withCredentials: true }
-          );
+        const res = await axios.post(
+          `${BACKEND_URL}/api/auth/emergent-session`,
+          { session_id: sessionId, role: preferredRole },
+          { withCredentials: true }
+        );
+
+        if (res.data?.token) {
+          localStorage.setItem('kisan_token', res.data.token);
+          if (res.data.user?.location) {
+            localStorage.setItem('kisan_location', res.data.user.location);
+          }
         }
 
-        if (res.data?.token && res.data?.user) {
-          // Synchronously establish the session in AuthContext so ProtectedRoute doesn't bounce to /login
-          setSession(res.data.token, res.data.user);
-        }
-
-        // Clean fragment from URL
+        // Clean fragment
         window.history.replaceState(null, '', window.location.pathname);
 
-        toast.success(`Signed in as ${res.data?.user?.name || 'User'}!`);
-        if (res.data?.user?.role === 'farmer') {
-          navigate('/farmer/dashboard', { replace: true });
+        toast.success(`Signed in as ${res.data.user?.name || 'User'}!`);
+        if (res.data.user?.role === 'farmer') {
+          navigate('/farmer/dashboard', { replace: true, state: { user: res.data.user } });
         } else {
-          navigate('/marketplace', { replace: true });
+          navigate('/marketplace', { replace: true, state: { user: res.data.user } });
         }
       } catch (err) {
-        console.error('OAuth exchange error:', err);
-        toast.error('Google sign-in failed. Please try again.');
+        console.error('Emergent OAuth exchange error:', err);
+        toast.error('Google OAuth sign-in failed. Please try again.');
         navigate('/login', { replace: true });
       }
     };
 
     processAuth();
-  }, [navigate, setSession]);
+  }, [navigate]);
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-[#FAF8F5]">
