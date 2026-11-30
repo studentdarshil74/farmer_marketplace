@@ -20,7 +20,7 @@ export const translations = {
     hero_title_1: "Connect Directly.",
     hero_title_2: "Sell Better.",
     hero_title_3: "Buy Fresher.",
-    hero_sub: "An innovative agricultural platform connecting farmers and FPOs directly with individual consumers and bulk buyers across India. Reduce middleman dependence, pool bulk orders collectively, and optimize logistics with AI demand intelligence.",
+    hero_sub: "An innovative agricultural platform connecting farmers and FPOs directly with individual consumers and bulk buyers across South India. Reduce middleman dependence, pool bulk orders collectively, and optimize logistics with AI demand intelligence.",
     explore_btn: "Explore Marketplace",
     bulk_bidding_btn: "Bulk Order Bidding",
     join_btn: "Join as Farmer / Buyer",

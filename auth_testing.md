@@ -8,12 +8,15 @@ Emergent provides email authentication via Google OAuth.
 - session_token: Persistent auth token (7 days) - stored in httpOnly cookie and MongoDB user_sessions collection.
 
 ## Authentication Flow
-1. Login/Register in React app:
-User clicks Google Sign-In button (`Sign up as Farmer with Google` or `Continue with Google SSO`).
-This opens the native Google Sign-In interface where the user can pick or enter their Google account (or use Google Identity Services).
-2. The client calls `/api/auth/social-login` with `{ provider: 'google', email, name, role }`.
-3. Backend creates or updates user session in MongoDB (`user_sessions` and `users`), sets HTTP-only cookies, and returns JWT access token + user object.
-4. Client context establishes session immediately with `setSession` and redirects to `/farmer/dashboard` or `/marketplace`.
+1. Login Button in React app:
+```javascript
+// REMINDER: DO NOT HARDCODE THE URL, OR ADD ANY FALLBACKS OR REDIRECT URLS, THIS BREAKS THE AUTH
+const redirectUrl = window.location.origin + '/dashboard';
+window.location.href = `https://auth.emergentagent.com/?redirect=${encodeURIComponent(redirectUrl)}`;
+```
+2. User lands back at `{redirect_url}#session_id={session_id}`
+3. Backend exchanges session_id via GET `https://demobackend.emergentagent.com/auth/v1/env/oauth/session-data` with `X-Session-ID` header.
+4. Backend stores session_token in `user_sessions` and sets cookie.
 
 ## Test User Setup for Automated Testing
 Step 1: Create Test User & Session

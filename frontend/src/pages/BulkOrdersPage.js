@@ -1,4 +1,3 @@
-import CurrentLocation from '../components/common/CurrentLocation';
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import axios from 'axios';
@@ -14,7 +13,8 @@ import {
   Plus, 
   CheckCircle2, 
   Clock, 
-  ShieldCheck 
+  ShieldCheck,
+  Sprout
 } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -30,7 +30,7 @@ export default function BulkOrdersPage() {
   const [requiredQty, setRequiredQty] = useState(5000);
   const [targetPrice, setTargetPrice] = useState(30);
   const [deliveryDate, setDeliveryDate] = useState('2026-03-01');
-  const [deliveryLocation, setDeliveryLocation] = useState(userLocation || 'Manipal');
+  const [deliveryLocation, setDeliveryLocation] = useState('Manipal');
   const [qualityGrade, setQualityGrade] = useState('Grade A');
   const [additionalRequirements, setAdditionalRequirements] = useState('Double-skinned cured crop in 50kg aerated mesh sacks.');
   const [submitting, setSubmitting] = useState(false);
@@ -97,14 +97,21 @@ export default function BulkOrdersPage() {
               Wholesale buyers post multi-ton requirements (5,000–20,000 kg). Local farmers pool their partial harvests together. AI evaluates each bid with a comprehensive Best Match Score and integrates accepted consignments into a single shared logistics route.
             </p>
             <div className="flex flex-wrap items-center gap-3 pt-2">
-              <button
-                data-testid="post-bulk-requirement-btn"
-                onClick={() => setShowCreateModal(true)}
-                className="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold px-4 py-2.5 rounded-xl text-xs sm:text-sm shadow transition flex items-center gap-2"
-              >
-                <Plus className="w-4 h-4" />
-                <span>Post Bulk Requirement</span>
-              </button>
+              {user?.role !== 'farmer' ? (
+                <button
+                  data-testid="post-bulk-requirement-btn"
+                  onClick={() => setShowCreateModal(true)}
+                  className="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold px-4 py-2.5 rounded-xl text-xs sm:text-sm shadow transition flex items-center gap-2"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>Post Bulk Requirement</span>
+                </button>
+              ) : (
+                <div className="bg-emerald-800/90 border border-emerald-500/60 px-4 py-2.5 rounded-xl text-xs font-semibold text-emerald-100 flex items-center gap-2 shadow">
+                  <Sprout className="w-4 h-4 text-amber-400 flex-shrink-0" />
+                  <span><b>Farmer Contribution Mode:</b> Review bulk purchase requirements below and submit your supply bids.</span>
+                </div>
+              )}
               <Link
                 to="/bulk-orders/B1024"
                 className="bg-emerald-800/80 hover:bg-emerald-700 text-white font-semibold px-4 py-2.5 rounded-xl border border-emerald-600 text-xs sm:text-sm transition flex items-center gap-2"
@@ -289,15 +296,13 @@ export default function BulkOrdersPage() {
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="block text-xs font-bold text-slate-700 mb-1">Delivery Location</label>
-                    <CurrentLocation onSelect={setDeliveryLocation} />
-                  <select
+                    <select
                       data-testid="bulk-form-location"
                       value={deliveryLocation}
                       onChange={(e) => setDeliveryLocation(e.target.value)}
                       className="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl bg-white"
                     >
-                      {deliveryLocation.includes(',') && <option value={deliveryLocation}>{deliveryLocation}</option>}
-                  <option value="Manipal">Manipal (Commercial Hub)</option>
+                      <option value="Manipal">Manipal (Commercial Hub)</option>
                       <option value="Udupi">Udupi</option>
                       <option value="Mangalore">Mangalore (Mandi Terminal)</option>
                       <option value="Kundapura">Kundapura</option>

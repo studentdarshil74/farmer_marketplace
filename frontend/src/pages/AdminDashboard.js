@@ -179,12 +179,12 @@ export default function AdminDashboard() {
           </div>
         </div>
 
-        {/* DEMO NOTICE & SIH PROTOCOL */}
+        {/* PLATFORM DEPLOYMENT STATUS */}
         <div className="p-5 bg-emerald-50 border border-emerald-200 rounded-3xl text-xs text-emerald-950 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <ShieldCheck className="w-6 h-6 text-emerald-700 flex-shrink-0" />
             <div>
-              <b className="text-emerald-900 block text-sm">Smart India Hackathon (SIH) Evaluation Status</b>
+              <b className="text-emerald-900 block text-sm">KisanConnect AI Platform Deployment Status</b>
               <span>All 32 core specifications fully implemented: Authentication, Direct Marketplace, Bulk Bidding Pool, AI Advisor, Opportunity Map, Shared Logistics Optimizer.</span>
             </div>
           </div>

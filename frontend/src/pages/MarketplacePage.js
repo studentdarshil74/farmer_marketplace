@@ -122,6 +122,24 @@ export default function MarketplacePage() {
           </div>
         </div>
 
+        {/* Farmer Mode Info Banner */}
+        {user?.role === 'farmer' && (
+          <div className="bg-emerald-900/90 border border-emerald-600 rounded-2xl p-4 flex flex-col sm:flex-row items-center justify-between gap-3 text-white text-xs shadow-sm">
+            <div className="flex items-center gap-2.5">
+              <Sprout className="w-5 h-5 text-amber-400 flex-shrink-0" />
+              <span>
+                <b>Farmer Mode Active:</b> You are reviewing live marketplace wholesale prices. Farmers list new produce and contribute bids rather than buying via retail cart.
+              </span>
+            </div>
+            <Link
+              to="/farmer/dashboard"
+              className="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold px-4 py-2 rounded-xl whitespace-nowrap transition shadow"
+            >
+              List New Crop
+            </Link>
+          </div>
+        )}
+
         {/* Dedicated Marketplace Search Bar & Filters */}
         <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-4">
           <form 
@@ -290,24 +308,37 @@ export default function MarketplacePage() {
                     </div>
 
                     <div className="flex items-center gap-1.5">
-                      <Link
-                        to={`/products/${p.id}`}
-                        data-testid={`view-product-${p.id}`}
-                        className="p-2 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-xl transition text-xs font-semibold"
-                        title="View Details"
-                      >
-                        <ChevronRight className="w-4 h-4" />
-                      </Link>
+                      {user?.role === 'farmer' ? (
+                        <Link
+                          to={`/products/${p.id}`}
+                          data-testid={`view-product-${p.id}`}
+                          className="bg-emerald-800/80 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-xl transition text-xs font-bold flex items-center gap-1"
+                        >
+                          <span>Market Info</span>
+                          <ChevronRight className="w-3.5 h-3.5" />
+                        </Link>
+                      ) : (
+                        <>
+                          <Link
+                            to={`/products/${p.id}`}
+                            data-testid={`view-product-${p.id}`}
+                            className="p-2 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-xl transition text-xs font-semibold"
+                            title="View Details"
+                          >
+                            <ChevronRight className="w-4 h-4" />
+                          </Link>
 
-                      <button
-                        data-testid={`add-to-cart-${p.id}`}
-                        onClick={() => handleAddToCart(p)}
-                        disabled={addingId === p.id}
-                        className="bg-[#134E3A] hover:bg-[#0E3B2C] text-white p-2 sm:px-3 sm:py-2 rounded-xl font-bold text-xs flex items-center gap-1.5 shadow transition"
-                      >
-                        <ShoppingCart className="w-3.5 h-3.5" />
-                        <span className="hidden sm:inline">Add</span>
-                      </button>
+                          <button
+                            data-testid={`add-to-cart-${p.id}`}
+                            onClick={() => handleAddToCart(p)}
+                            disabled={addingId === p.id}
+                            className="bg-[#134E3A] hover:bg-[#0E3B2C] text-white p-2 sm:px-3 sm:py-2 rounded-xl font-bold text-xs flex items-center gap-1.5 shadow transition"
+                          >
+                            <ShoppingCart className="w-3.5 h-3.5" />
+                            <span className="hidden sm:inline">Add</span>
+                          </button>
+                        </>
+                      )}
                     </div>
                   </div>
                 </div>

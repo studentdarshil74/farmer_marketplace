@@ -1,4 +1,3 @@
-import CurrentLocation from '../components/common/CurrentLocation';
 import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import axios from 'axios';
@@ -51,9 +50,6 @@ export default function BulkOrderDetailPage() {
   const [messages, setMessages] = useState([]);
   const [newMsg, setNewMsg] = useState('');
   const [sendingMsg, setSendingMsg] = useState(false);
-  const [voiceNote, setVoiceNote] = useState(null);
-  const [recordingBusy, setRecordingBusy] = useState(false);
-  const [pickupAddress, setPickupAddress] = useState('');
   const [downloadingInvoice, setDownloadingInvoice] = useState(false);
 
   const handleDownloadFpoInvoice = async () => {
@@ -133,11 +129,9 @@ export default function BulkOrderDetailPage() {
         bid_price: parseFloat(bidPrice),
         quality_grade: qualityGrade,
         expected_harvest_date: harvestDate,
-        voice_note: voiceNote,
-        pickup_address: pickupAddress || `${user.location || 'Udupi'} Central Agricultural Yard`
+        pickup_address: `${user.location || 'Udupi'} Central Agricultural Yard`
       });
       toast.success(`Contribution of ${contribQty} kg submitted! AI Match Score: ${res.data.best_match_score}/100.`);
-      setVoiceNote(null);
       fetchDetail();
     } catch (err) {
       toast.error(err.response?.data?.detail || 'Failed to submit bid');
@@ -284,115 +278,156 @@ export default function BulkOrderDetailPage() {
             </div>
           </div>
 
-          {/* Right Farmer Bidding Panel (Visible to Farmers) */}
+          {/* Right Panel: Farmer Contribution (for Farmers) vs Buyer Order Overview (for Consumers) */}
           <div className="lg:col-span-5">
-            <div className="bg-[#FAF8F5] p-5 sm:p-6 rounded-2xl border border-emerald-900/10 space-y-4">
-              <div className="flex items-center justify-between">
-                <h3 className="font-bold text-sm text-slate-900 flex items-center gap-1.5">
-                  <Sparkles className="w-4 h-4 text-amber-500" />
-                  <span>Submit Farmer Contribution</span>
-                </h3>
-                <span className="text-[10px] bg-emerald-100 text-emerald-800 font-bold px-2 py-0.5 rounded">
-                  AI Match Scoring
-                </span>
+            {user?.role === 'farmer' ? (
+              <div className="bg-[#FAF8F5] p-5 sm:p-6 rounded-2xl border border-emerald-900/10 space-y-4">
+                <div className="flex items-center justify-between">
+                  <h3 className="font-bold text-sm text-slate-900 flex items-center gap-1.5">
+                    <Sparkles className="w-4 h-4 text-amber-500" />
+                    <span>Submit Farmer Contribution</span>
+                  </h3>
+                  <span className="text-[10px] bg-emerald-100 text-emerald-800 font-bold px-2 py-0.5 rounded">
+                    AI Match Scoring
+                  </span>
+                </div>
+
+                {/* Vernacular Voice Bid Assistant */}
+                <VernacularVoiceBid
+                  defaultTargetPrice={order.target_price_per_kg || 30}
+                  onParsedBid={(parsed) => {
+                    if (parsed.quantity) setContribQty(parsed.quantity);
+                    if (parsed.bid_price) setBidPrice(parsed.bid_price);
+                    if (parsed.quality_grade) setQualityGrade(parsed.quality_grade);
+                  }}
+                />
+
+                <form onSubmit={handleSubmitContribution} className="space-y-3">
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                        Qty You Can Supply (kg)
+                      </label>
+                      <input
+                        type="number"
+                        data-testid="bid-qty-input"
+                        required
+                        min={50}
+                        value={contribQty}
+                        onChange={(e) => setContribQty(e.target.value)}
+                        className="w-full px-3 py-1.5 text-xs font-bold bg-white border border-slate-300 rounded-xl"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                        Your Offer Price (₹/kg)
+                      </label>
+                      <input
+                        type="number"
+                        data-testid="bid-price-input"
+                        required
+                        step="0.5"
+                        value={bidPrice}
+                        onChange={(e) => setBidPrice(e.target.value)}
+                        className="w-full px-3 py-1.5 text-xs font-bold bg-white border border-slate-300 rounded-xl"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-700 mb-1">Quality Grade</label>
+                      <select
+                        value={qualityGrade}
+                        onChange={(e) => setQualityGrade(e.target.value)}
+                        className="w-full px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-xl"
+                      >
+                        <option value="Grade A+">Grade A+ (Premium)</option>
+                        <option value="Grade A">Grade A (Standard Market)</option>
+                        <option value="Grade B">Grade B (Culinary Bulk)</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-700 mb-1">Harvest Date</label>
+                      <input
+                        type="date"
+                        value={harvestDate}
+                        onChange={(e) => setHarvestDate(e.target.value)}
+                        className="w-full px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-xl"
+                      />
+                    </div>
+                  </div>
+
+                  {/* AI Instant Recommendation Preview */}
+                  <div className="p-3 bg-emerald-50 rounded-xl border border-emerald-200 text-[11px] space-y-1 text-emerald-950">
+                    <div className="font-bold flex items-center justify-between text-emerald-800">
+                      <span>AI Profitability Estimate:</span>
+                      <span className="text-emerald-700 font-mono">HIGH PROFIT</span>
+                    </div>
+                    <div className="flex justify-between text-slate-600">
+                      <span>Est. Gross Revenue:</span>
+                      <b>₹{Math.round(contribQty * bidPrice)}</b>
+                    </div>
+                    <div className="flex justify-between text-slate-600">
+                      <span>Est. Shared Transport:</span>
+                      <b>₹{Math.round(contribQty * 0.45 + 350)}</b>
+                    </div>
+                  </div>
+
+                  <button
+                    type="submit"
+                    data-testid="submit-contribution-btn"
+                    disabled={submittingBid}
+                    className="w-full bg-[#134E3A] hover:bg-[#0E3B2C] text-white py-2.5 rounded-xl font-bold text-xs shadow transition flex items-center justify-center gap-2"
+                  >
+                    <span>{submittingBid ? 'Submitting...' : 'Submit Contribution to Pool'}</span>
+                  </button>
+                </form>
               </div>
+            ) : (
+              <div className="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+                <div className="flex items-center justify-between">
+                  <h3 className="font-bold text-sm text-slate-900 flex items-center gap-1.5">
+                    <Layers className="w-4 h-4 text-amber-500" />
+                    <span>Buyer Procurement Management</span>
+                  </h3>
+                  <span className="text-[10px] bg-amber-100 text-amber-900 font-bold px-2 py-0.5 rounded">
+                    Institutional Order
+                  </span>
+                </div>
 
-              {/* Vernacular Voice Bid Assistant */}
-              <VernacularVoiceBid
-                onVoiceNote={setVoiceNote}
-                onBusy={setRecordingBusy}
-                defaultTargetPrice={order.target_price_per_kg || 30}
-                onParsedBid={(parsed) => {
-                  if (parsed.quantity) setContribQty(parsed.quantity);
-                  if (parsed.bid_price) setBidPrice(parsed.bid_price);
-                  if (parsed.quality_grade) setQualityGrade(parsed.quality_grade);
-                }}
-              />
-
-              <form onSubmit={handleSubmitContribution} className="space-y-3">
-                <label className="block text-xs">Pickup address<input className="block w-full rounded border p-2" value={pickupAddress} placeholder={user?.location} onChange={e => setPickupAddress(e.target.value)} /></label>
-                <CurrentLocation onSelect={setPickupAddress} />
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                      Qty You Can Supply (kg)
-                    </label>
-                    <input
-                      type="number"
-                      data-testid="bid-qty-input"
-                      required
-                      min={50}
-                      value={contribQty}
-                      onChange={(e) => setContribQty(e.target.value)}
-                      className="w-full px-3 py-1.5 text-xs font-bold bg-white border border-slate-300 rounded-xl"
-                    />
+                <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200 text-xs space-y-2">
+                  <div className="flex justify-between text-slate-700">
+                    <span>Target Price:</span>
+                    <b className="text-emerald-700">₹{order.target_price_per_kg}/kg</b>
                   </div>
-                  <div>
-                    <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                      Your Offer Price (₹/kg)
-                    </label>
-                    <input
-                      type="number"
-                      data-testid="bid-price-input"
-                      required
-                      step="0.5"
-                      value={bidPrice}
-                      onChange={(e) => setBidPrice(e.target.value)}
-                      className="w-full px-3 py-1.5 text-xs font-bold bg-white border border-slate-300 rounded-xl"
-                    />
+                  <div className="flex justify-between text-slate-700">
+                    <span>Total Required:</span>
+                    <b>{order.required_qty?.toLocaleString()} kg</b>
+                  </div>
+                  <div className="flex justify-between text-slate-700">
+                    <span>Fulfilled Volume:</span>
+                    <b className="text-[#134E3A]">{order.fulfilled_qty?.toLocaleString()} kg ({order.fulfillment_pct}%)</b>
+                  </div>
+                  <div className="flex justify-between text-slate-700">
+                    <span>Farmer Contributions:</span>
+                    <b>{order.bids?.length || 0} active pitches</b>
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-[11px] font-bold text-slate-700 mb-1">Quality Grade</label>
-                    <select
-                      value={qualityGrade}
-                      onChange={(e) => setQualityGrade(e.target.value)}
-                      className="w-full px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-xl"
-                    >
-                      <option value="Grade A+">Grade A+ (Premium)</option>
-                      <option value="Grade A">Grade A (Standard Market)</option>
-                      <option value="Grade B">Grade B (Culinary Bulk)</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block text-[11px] font-bold text-slate-700 mb-1">Harvest Date</label>
-                    <input
-                      type="date"
-                      value={harvestDate}
-                      onChange={(e) => setHarvestDate(e.target.value)}
-                      className="w-full px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-xl"
-                    />
-                  </div>
-                </div>
-
-                {/* AI Instant Recommendation Preview */}
-                <div className="p-3 bg-emerald-50 rounded-xl border border-emerald-200 text-[11px] space-y-1 text-emerald-950">
-                  <div className="font-bold flex items-center justify-between text-emerald-800">
-                    <span>AI Profitability Estimate:</span>
-                    <span className="text-emerald-700 font-mono">HIGH PROFIT</span>
-                  </div>
-                  <div className="flex justify-between text-slate-600">
-                    <span>Est. Gross Revenue:</span>
-                    <b>₹{Math.round(contribQty * bidPrice)}</b>
-                  </div>
-                  <div className="flex justify-between text-slate-600">
-                    <span>Est. Shared Transport:</span>
-                    <b>₹{Math.round(contribQty * 0.45 + 350)}</b>
-                  </div>
-                </div>
+                <p className="text-xs text-slate-600 leading-relaxed">
+                  As the Institutional Buyer, review incoming farmer contributions below. You can accept or reject individual farm pitches to meet your target tonnage.
+                </p>
 
                 <button
-                  type="submit"
-                  data-testid="submit-contribution-btn"
-                  disabled={submittingBid || recordingBusy}
+                  type="button"
+                  onClick={() => setActiveTab('bids')}
                   className="w-full bg-[#134E3A] hover:bg-[#0E3B2C] text-white py-2.5 rounded-xl font-bold text-xs shadow transition flex items-center justify-center gap-2"
                 >
-                  <span>{submittingBid ? 'Submitting...' : 'Submit Contribution to Pool'}</span>
+                  <span>Review Incoming Farmer Bids ({order.bids?.length || 0})</span>
                 </button>
-              </form>
-            </div>
+              </div>
+            )}
           </div>
 
         </div>
@@ -499,7 +534,6 @@ export default function BulkOrderDetailPage() {
                     <tr key={b.id} data-testid={`bid-row-${b.id}`} className="hover:bg-slate-50 transition">
                       <td className="py-3.5 px-3 font-bold text-slate-900">
                         {b.farmer_name}
-                        {b.voice_note && <audio aria-label="Farmer voice bid" controls preload="none" src={b.voice_note} />}
                       </td>
                       <td className="py-3.5 px-3 text-slate-600">{b.farmer_location}</td>
                       <td className="py-3.5 px-3 font-extrabold text-slate-900 font-mono">
@@ -524,13 +558,13 @@ export default function BulkOrderDetailPage() {
                       </td>
                       <td className="py-3.5 px-3">
                         <span className={`font-bold px-2 py-0.5 rounded text-[10px] border ${b.status === 'ACCEPTED' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : b.status === 'REJECTED' ? 'bg-red-50 text-red-700 border-red-200' : 'bg-amber-50 text-amber-700 border-amber-200'}`}>
-                          {b.status || 'PENDING'}
+                          {b.status || 'ACCEPTED'}
                         </span>
                       </td>
                       <td className="py-3.5 px-3 text-right">
                         {/* Option in the consumer's hand to accept or reject */}
                         <div className="flex items-center justify-end gap-1.5">
-                          {(order.buyer_id === user?.id || user?.role === 'admin') && b.status !== 'ACCEPTED' && (<button
+                          <button
                             type="button"
                             data-testid={`accept-bid-btn-${b.id}`}
                             onClick={() => handleBidDecision(b.id, 'accept')}
@@ -539,8 +573,8 @@ export default function BulkOrderDetailPage() {
                           >
                             <ThumbsUp className="w-3 h-3" />
                             <span>Accept</span>
-                          </button>)}
-                          {(order.buyer_id === user?.id || user?.role === 'admin') && b.status !== 'REJECTED' && (<button
+                          </button>
+                          <button
                             type="button"
                             data-testid={`reject-bid-btn-${b.id}`}
                             onClick={() => handleBidDecision(b.id, 'reject')}
@@ -549,7 +583,7 @@ export default function BulkOrderDetailPage() {
                           >
                             <ThumbsDown className="w-3 h-3" />
                             <span>Reject</span>
-                          </button>)}
+                          </button>
                         </div>
                       </td>
                     </tr>

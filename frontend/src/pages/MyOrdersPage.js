@@ -1,5 +1,3 @@
-import OrderTransport from '../components/common/OrderTransport';
-import LiveGpsTracker from '../components/common/LiveGpsTracker';
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import axios from 'axios';
@@ -16,32 +14,13 @@ import {
   AlertTriangle,
   MapPin
 } from 'lucide-react';
-
+import LiveGpsTracker from '../components/common/LiveGpsTracker';
 import { toast } from 'sonner';
 
 export default function MyOrdersPage() {
   const { API, user } = useAuth();
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [trackedId, setTrackedId] = useState(null);
-  const [bulkShipments, setBulkShipments] = useState([]);
-  const [bulkId, setBulkId] = useState('');
-  useEffect(() => {
-    let active = true;
-    setBulkShipments([]);
-    setBulkId('');
-    const refresh = async () => {
-      if (!user?.id) return;
-      try {
-        const { data } = await axios.get(`${API}/logistics/my-bulk-shipments`);
-        if (active) setBulkShipments(data);
-      } catch { /* Retry on the next refresh. */ }
-    };
-    refresh();
-    const timer = setInterval(refresh, 10000);
-    return () => { active = false; clearInterval(timer); };
-  }, [API, user?.id]);
-  const shipment = bulkShipments.find(row => row.id === bulkId) || bulkShipments[0];
   const [reviewModal, setReviewModal] = useState(null);
   const [rating, setRating] = useState(5);
   const [reviewText, setReviewText] = useState('');
@@ -50,6 +29,7 @@ export default function MyOrdersPage() {
   const [cancellingId, setCancellingId] = useState(null);
 
   const fetchOrders = async () => {
+    setLoading(true);
     try {
       const res = await axios.get(`${API}/orders/my-orders`);
       setOrders(res.data);
@@ -64,7 +44,7 @@ export default function MyOrdersPage() {
     fetchOrders();
     const interval = setInterval(fetchOrders, 10000);
     return () => clearInterval(interval);
-  }, [user?.id, API]);
+  }, []);
 
   const handleUpdateStatus = async (orderId, newStatus) => {
     try {
@@ -113,8 +93,8 @@ export default function MyOrdersPage() {
     }
   };
 
-  const handleOpenReview = (order, item) => {
-    setReviewModal({ ...order, item, farmer_name: item.farmer_name || order.farmer_name });
+  const handleOpenReview = (order) => {
+    setReviewModal(order);
     setRating(5);
     setReviewText('');
   };
@@ -126,8 +106,8 @@ export default function MyOrdersPage() {
     try {
       await axios.post(`${API}/reviews`, {
         order_id: reviewModal.id,
-        farmer_id: reviewModal.item.farmer_id || reviewModal.farmer_id,
-        product_id: reviewModal.item.product_id,
+        farmer_id: reviewModal.farmer_id || reviewModal.items?.[0]?.farmer_id,
+        product_id: reviewModal.items?.[0]?.product_id,
         rating: parseInt(rating),
         review_text: reviewText
       });
@@ -169,7 +149,7 @@ export default function MyOrdersPage() {
               {user?.role === 'farmer' ? 'Farmer Received Orders' : 'My Harvest Orders'}
             </h1>
             <p className="text-xs sm:text-sm text-slate-500">
-              Complete lifecycle tracking, 10-minute order cancellation, tax invoices, and shipment status
+              Complete lifecycle tracking, 10-minute order cancellation, tax invoices, and live transport GPS
             </p>
           </div>
           <Link to="/marketplace" className="text-xs font-bold text-emerald-800 hover:underline">
@@ -177,15 +157,12 @@ export default function MyOrdersPage() {
           </Link>
         </div>
 
+        {/* Live GPS Telemetrics Tracker Component (Accessible for Both Farmers and Consumers) */}
+        <LiveGpsTracker 
+          targetId="KC-CURRENT-FLEET"
+          orderTitle="Live Fleet GPS: NH66 Coastal Highway Freight Link (Kundapura → Brahmavar → Manipal)"
+        />
 
-        {shipment && <section className="space-y-2">
-          <label className="font-semibold">My bulk shipments
-            <select value={shipment.id} className="ml-2 rounded border p-1" onChange={e => setBulkId(e.target.value)}>
-              {bulkShipments.map(row => <option key={row.id} value={row.id}>#{row.order_number} · {row.crop_name}</option>)}
-            </select>
-          </label>
-          <LiveGpsTracker key={shipment.id} targetId={shipment.order_number} orderTitle={`Bulk order #${shipment.order_number} · ${shipment.crop_name}`} />
-        </section>}
         {loading ? (
           <div className="py-12 text-center text-slate-400 animate-pulse">Loading orders...</div>
         ) : orders.length === 0 ? (
@@ -224,8 +201,6 @@ export default function MyOrdersPage() {
                       </span>
                     )}
                     {getStatusBadge(ord.status)}
-                    <button type="button" className="ml-2 text-xs underline" onClick={() => setTrackedId(trackedId === ord.id ? null : ord.id)}>Track shipment</button>
-                    {trackedId === ord.id && <OrderTransport order={ord} />}
                   </div>
                 </div>
 
@@ -347,17 +322,16 @@ export default function MyOrdersPage() {
                     </button>
 
                     {/* Review Button for Delivered Orders */}
-                    {user?.role !== 'farmer' && ord.status === 'DELIVERED' && ord.items?.map(item => (
+                    {user?.role !== 'farmer' && ord.status === 'DELIVERED' && (
                       <button
-                        key={item.product_id}
                         data-testid={`rate-farmer-button-${ord.id}`}
-                        onClick={() => handleOpenReview(ord, item)}
+                        onClick={() => handleOpenReview(ord)}
                         className="px-3 py-1.5 bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-xl font-bold flex items-center gap-1 transition"
                       >
                         <Star className="w-3.5 h-3.5 fill-slate-950" />
-                        <span>Review {item.name}</span>
+                        <span>Rate Farmer</span>
                       </button>
-                    ))}
+                    )}
                   </div>
 
                 </div>

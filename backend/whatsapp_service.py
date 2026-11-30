@@ -48,8 +48,7 @@ async def send_whatsapp_alert(
         if "logistics_status" in details:
             whatsapp_body += f"\n🚚 *Shared Freight:* {details['logistics_status']}"
             
-    app_url = os.environ.get("APP_URL", "http://localhost:3000")
-    whatsapp_body += f"\n\nTrack your order & shared truck on: {app_url}"
+    whatsapp_body += "\n\nTrack your order & shared truck on: https://agri-marketplace-241.preview.emergentagent.com"
 
     # If real Twilio credentials exist, attempt delivery
     twilio_dispatched = False

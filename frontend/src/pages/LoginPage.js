@@ -68,11 +68,8 @@ export default function LoginPage() {
     }
   };
 
-  const handleGoogleSocialLogin = (roleChoice) => {
-    // REMINDER: DO NOT HARDCODE THE URL, OR ADD ANY FALLBACKS OR REDIRECT URLS, THIS BREAKS THE AUTH
-    localStorage.setItem('kisan_oauth_pending_role', roleChoice);
-    const redirectUrl = window.location.origin + (roleChoice === 'farmer' ? '/farmer/dashboard' : '/marketplace');
-    window.location.href = `https://auth.emergentagent.com/?redirect=${encodeURIComponent(redirectUrl)}`;
+  const handleMockSignIn = (roleChoice) => {
+    navigate(roleChoice ? `/mock-signin?role=${roleChoice}` : '/mock-signin');
   };
 
   const handleQuickDemo = async (role) => {
@@ -97,7 +94,7 @@ export default function LoginPage() {
             Log in to KisanConnect AI
           </h2>
           <p className="text-xs sm:text-sm text-slate-500">
-            Choose your preferred sign-in method (Email, Phone, or Google SSO)
+            Choose your preferred sign-in method (Email, Phone, or Mock Sign-In)
           </p>
         </div>
 
@@ -147,7 +144,7 @@ export default function LoginPage() {
           </div>
         </div>
 
-        {/* Auth Mode Toggle Tabs (Email, Phone, Google) */}
+        {/* Auth Mode Toggle Tabs (Email, Phone, Mock Sign-In) */}
         <div className="bg-slate-200/80 p-1 rounded-xl flex gap-1 text-xs font-bold">
           <button
             type="button"
@@ -167,11 +164,11 @@ export default function LoginPage() {
           </button>
           <button
             type="button"
-            data-testid="tab-login-social"
-            onClick={() => setAuthMode('social')}
-            className={`flex-1 py-2 rounded-lg transition ${authMode === 'social' ? 'bg-white text-slate-900 shadow' : 'text-slate-600'}`}
+            data-testid="tab-login-mock"
+            onClick={() => setAuthMode('mock')}
+            className={`flex-1 py-2 rounded-lg transition ${authMode === 'mock' ? 'bg-white text-slate-900 shadow' : 'text-slate-600'}`}
           >
-            Google SSO
+            Mock Sign-In
           </button>
         </div>
 
@@ -281,37 +278,37 @@ export default function LoginPage() {
             </form>
           )}
 
-          {/* 3. GOOGLE SSO LOGIN WITH FARMER / CONSUMER ROLE CHOICE */}
-          {authMode === 'social' && (
+          {/* 3. MOCK SIGN-IN WITH FARMER / CONSUMER ROLE CHOICE */}
+          {authMode === 'mock' && (
             <div className="space-y-4">
               <div className="text-xs text-slate-600 leading-relaxed text-center">
-                Select your account role to continue with Google single sign-on:
+                Select your account role to open the Mock Sign-In page:
               </div>
 
               <div className="space-y-2.5">
                 <button
                   type="button"
-                  data-testid="login-google-farmer"
-                  onClick={() => handleGoogleSocialLogin('farmer')}
+                  data-testid="login-mock-farmer"
+                  onClick={() => handleMockSignIn('farmer')}
                   className="w-full py-2.5 px-4 bg-white hover:bg-emerald-50 text-slate-800 border-2 border-emerald-600 rounded-xl font-bold text-xs flex items-center justify-center gap-2 shadow-sm transition"
                 >
-                  <span className="w-5 h-5 rounded-full bg-emerald-600 text-white flex items-center justify-center text-[10px] font-bold">G</span>
-                  <span>Continue as Farmer with Google</span>
+                  <span className="w-5 h-5 rounded-full bg-emerald-600 text-white flex items-center justify-center text-[10px] font-bold">M</span>
+                  <span>Continue as Farmer (Mock Sign-In)</span>
                 </button>
 
                 <button
                   type="button"
-                  data-testid="login-google-consumer"
-                  onClick={() => handleGoogleSocialLogin('consumer')}
+                  data-testid="login-mock-consumer"
+                  onClick={() => handleMockSignIn('consumer')}
                   className="w-full py-2.5 px-4 bg-white hover:bg-amber-50 text-slate-800 border-2 border-amber-500 rounded-xl font-bold text-xs flex items-center justify-center gap-2 shadow-sm transition"
                 >
-                  <span className="w-5 h-5 rounded-full bg-amber-500 text-slate-950 flex items-center justify-center text-[10px] font-bold">G</span>
-                  <span>Continue as Consumer / Bulk Buyer with Google</span>
+                  <span className="w-5 h-5 rounded-full bg-amber-500 text-slate-950 flex items-center justify-center text-[10px] font-bold">M</span>
+                  <span>Continue as Consumer / Bulk Buyer (Mock Sign-In)</span>
                 </button>
               </div>
 
               <p className="text-[11px] text-slate-400 text-center">
-                Secure OAuth token authentication for instant dashboard redirect.
+                Local mock authentication for instant dashboard access.
               </p>
             </div>
           )}

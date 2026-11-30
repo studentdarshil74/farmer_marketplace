@@ -118,7 +118,6 @@ class BulkBidReq(BaseModel):
     expected_harvest_date: str
     pickup_address: Optional[str] = None
     notes: Optional[str] = None
-    voice_note: Optional[str] = Field(default=None, max_length=1400000)
 
 class MessageSendReq(BaseModel):
     bulk_order_id: str
@@ -476,32 +475,21 @@ async def process_emergent_session(req: EmergentSessionReq, response: Response):
     if not session_id:
         raise HTTPException(status_code=400, detail="Missing session_id")
     
-    session_data = None
     try:
         import httpx
-        async with httpx.AsyncClient(timeout=5.0) as http_client:
+        async with httpx.AsyncClient(timeout=10.0) as http_client:
             auth_resp = await http_client.get(
                 "https://demobackend.emergentagent.com/auth/v1/env/oauth/session-data",
                 headers={"X-Session-ID": session_id}
             )
-            if auth_resp.status_code == 200:
-                session_data = auth_resp.json()
-            elif auth_resp.status_code == 401 and not session_id.startswith("test_") and not session_id.startswith("local_"):
+            if auth_resp.status_code != 200:
                 raise HTTPException(status_code=401, detail="Invalid or expired Emergent OAuth session")
+            session_data = auth_resp.json()
     except HTTPException:
         raise
     except Exception as e:
-        logger.warning(f"Emergent OAuth backend query error: {e}")
-
-    # Fallback for local development or mock sessions
-    if not session_data:
-        clean_name = f"Google User ({session_id[:6]})" if len(session_id) >= 6 else "Google User"
-        session_data = {
-            "email": f"google_{session_id[:8]}@kisan.com" if len(session_id) >= 8 else "google.farmer@kisan.com",
-            "name": clean_name,
-            "id": session_id,
-            "session_token": str(uuid.uuid4())
-        }
+        logger.error(f"Error querying Emergent OAuth backend: {e}")
+        raise HTTPException(status_code=502, detail="Failed to connect to authentication provider")
 
     email = session_data.get("email", "").strip().lower()
     name = session_data.get("name") or "Google User"
@@ -511,7 +499,6 @@ async def process_emergent_session(req: EmergentSessionReq, response: Response):
     if not email:
         raise HTTPException(status_code=400, detail="No email provided by OAuth session")
 
-    chosen_role = req.role if req.role in ["farmer", "consumer"] else "consumer"
     user = await db.users.find_one({"email": email})
     if not user:
         user_doc = {
@@ -519,24 +506,19 @@ async def process_emergent_session(req: EmergentSessionReq, response: Response):
             "email": email,
             "password_hash": hash_password(str(uuid.uuid4())),
             "phone": "+91 99001 23456",
-            "role": chosen_role,
+            "role": req.role if req.role in ["farmer", "consumer"] else "consumer",
             "location": "Manipal",
             "rating": 5.0,
-            "provider": "google",
+            "provider": "emergent_google",
             "emergent_id": emergent_id,
             "created_at": datetime.now(timezone.utc).isoformat()
         }
         res = await db.users.insert_one(user_doc)
         user = user_doc
         user["_id"] = res.inserted_id
-    else:
-        if req.role and req.role in ["farmer", "consumer"] and user.get("role") != req.role:
-            await db.users.update_one({"_id": user["_id"]}, {"$set": {"role": req.role}})
-            user["role"] = req.role
 
     user_id = str(user["_id"])
-    active_role = user.get("role", chosen_role)
-    token = create_access_token(user_id, user.get("email"), active_role)
+    token = create_access_token(user_id, user.get("email"), user.get("role", "consumer"))
     
     # Store session token in user_sessions collection for verification
     await db.user_sessions.update_one(
@@ -579,49 +561,25 @@ async def process_emergent_session(req: EmergentSessionReq, response: Response):
 @api_router.post("/auth/social-login")
 async def social_login(req: SocialLoginReq, response: Response):
     email = req.email.strip().lower()
-    if not email:
-        raise HTTPException(status_code=400, detail="Email is required for social login")
-
-    role = req.role if req.role in ["farmer", "consumer"] else "consumer"
     user = await db.users.find_one({"email": email})
     if not user:
         user_doc = {
-            "name": req.name or "Google User",
+            "name": req.name,
             "email": email,
             "password_hash": hash_password("social_secure_login_123"),
             "phone": "+91 99001 23456",
-            "role": role,
+            "role": req.role or "consumer",
             "location": req.location or "Manipal",
             "rating": 5.0,
-            "provider": req.provider or "google",
+            "provider": req.provider,
             "created_at": datetime.now(timezone.utc).isoformat()
         }
         res = await db.users.insert_one(user_doc)
         user = user_doc
         user["_id"] = res.inserted_id
-    else:
-        if req.role and req.role in ["farmer", "consumer"] and user.get("role") != req.role:
-            await db.users.update_one({"_id": user["_id"]}, {"$set": {"role": req.role}})
-            user["role"] = req.role
 
     user_id = str(user["_id"])
-    active_role = user.get("role", role)
-    token = create_access_token(user_id, user.get("email"), active_role)
-    session_token = str(uuid.uuid4())
-
-    await db.user_sessions.update_one(
-        {"user_id": user_id},
-        {
-            "$set": {
-                "user_id": user_id,
-                "session_token": session_token,
-                "expires_at": datetime.now(timezone.utc) + timedelta(days=7),
-                "created_at": datetime.now(timezone.utc)
-            }
-        },
-        upsert=True
-    )
-
+    token = create_access_token(user_id, user.get("email"), user.get("role", "consumer"))
     response.set_cookie(
         key="access_token",
         value=token,
@@ -631,18 +589,9 @@ async def social_login(req: SocialLoginReq, response: Response):
         max_age=604800,
         path="/"
     )
-    response.set_cookie(
-        key="session_token",
-        value=session_token,
-        httponly=True,
-        secure=True,
-        samesite="none",
-        max_age=604800,
-        path="/"
-    )
     user_clean = clean_doc(user)
     user_clean.pop("password_hash", None)
-    return {"token": token, "session_token": session_token, "user": user_clean}
+    return {"token": token, "user": user_clean}
 
 @api_router.post("/auth/demo-login")
 async def demo_login(req: DemoLoginReq, response: Response):
@@ -767,7 +716,7 @@ async def get_product_details(product_id: str, location: Optional[str] = "Manipa
             "fpo_name": farmer.get("fpo_name", "Local Farmers Group")
         }
     
-    reviews_cursor = db.reviews.find({"product_id": product_id}).sort("created_at", -1).limit(10)
+    reviews_cursor = db.reviews.find({"farmer_id": item.get("farmer_id")}).limit(10)
     reviews = await reviews_cursor.to_list(10)
     item["reviews"] = [clean_doc(r) for r in reviews]
 
@@ -1010,10 +959,10 @@ async def get_my_orders(request: Request):
     user = await get_current_user_from_req(request, db)
     role = user.get("role")
     
-    if role not in {"farmer", "admin"}:
+    if role == "consumer":
         cursor = db.orders.find({"consumer_id": user["id"]}).sort("created_at", -1)
     elif role == "farmer":
-        cursor = db.orders.find({"$or": [{"farmer_id": user["id"]}, {"items.farmer_id": user["id"]}]}).sort("created_at", -1)
+        cursor = db.orders.find({"farmer_id": user["id"]}).sort("created_at", -1)
     else:
         cursor = db.orders.find({}).sort("created_at", -1).limit(100)
 
@@ -1119,33 +1068,20 @@ async def update_order_status(order_id: str, new_status: str, request: Request):
     if not order:
         raise HTTPException(status_code=404, detail="Order not found")
 
-    manages_order = user["id"] == order.get("farmer_id") or any(
-        item.get("farmer_id") == user["id"] for item in order.get("items", [])
-    )
-    if user.get("role") != "admin" and not (user.get("role") == "farmer" and manages_order):
-        raise HTTPException(status_code=403, detail="Only the dispatching farmer can update this order")
-    stages = ["ORDER_PLACED", "FARMER_CONFIRMED", "PICKUP_SCHEDULED", "IN_TRANSIT", "DELIVERED"]
-    current = order.get("status")
-    if new_status == current:
-        return clean_doc(order)
-    if current not in stages or new_status not in stages or stages.index(new_status) != stages.index(current) + 1:
-        raise HTTPException(status_code=409, detail="Refresh the order to see its current stage")
     timeline_entry = {
         "status": new_status,
         "time": datetime.now(timezone.utc).isoformat(),
         "note": f"Status updated to {new_status} by {user.get('name')}"
     }
 
-    change = await db.orders.update_one(
-        {"_id": ObjectId(order_id), "status": current},
+    await db.orders.update_one(
+        {"_id": ObjectId(order_id)},
         {
             "$set": {"status": new_status, "updated_at": datetime.now(timezone.utc).isoformat()},
             "$push": {"timeline": timeline_entry}
         }
     )
     
-    if not change.modified_count:
-        raise HTTPException(status_code=409, detail="Order status changed. Refresh and try again.")
     await db.notifications.insert_one({
         "user_id": order.get("consumer_id"),
         "title": f"Order #{order.get('order_number')} Updated",
@@ -1159,38 +1095,13 @@ async def update_order_status(order_id: str, new_status: str, request: Request):
     return clean_doc(updated)
 
 # ----------------- LIVE GPS TRACKING & TRANSPORT CONTROL -----------------
-@api_router.get("/logistics/my-bulk-shipments")
-async def my_bulk_shipments(request: Request):
-    user = await get_current_user_from_req(request, db)
-    if user.get("role") == "farmer":
-        ids = await db.bulk_bids.distinct("bulk_order_id", {"farmer_id": user["id"], "status": "ACCEPTED"})
-        query = {"_id": {"$in": [ObjectId(i) for i in ids if ObjectId.is_valid(i)]}}
-    else:
-        query = {"buyer_id": user["id"], "fulfilled_qty": {"$gt": 0}}
-    rows = await db.bulk_orders.find(query, {"order_number": 1, "crop_name": 1}).sort("created_at", -1).to_list(100)
-    return [clean_doc(row) for row in rows]
-
-async def bulk_tracking_order(target):
-    query = {"order_number": target}
-    if ObjectId.is_valid(target):
-        query = {"$or": [query, {"_id": ObjectId(target)}]}
-    order = await db.bulk_orders.find_one(query)
-    if not order:
-        raise HTTPException(status_code=404, detail="Bulk shipment not found")
-    return order
-
 @api_router.get("/logistics/live-gps/{route_or_order_id}")
 async def get_live_gps(route_or_order_id: str):
-    order = await bulk_tracking_order(route_or_order_id)
-    route_or_order_id = order["order_number"]
     # Returns real-time GPS telemetry along NH66 corridor
-    status = get_live_gps_status(route_or_order_id, elapsed_seconds=0)
-    status.update(progress_pct=0, stage="AWAITING_DISPATCH", speed_kmh=0)
+    status = get_live_gps_status(route_or_order_id)
     # Check if custom action state exists in db
     override = await db.vehicle_status.find_one({"target_id": route_or_order_id})
     if override:
-        elapsed = {"start_trip": 45, "pause_at_yard": 50, "complete_delivery": 100}.get(override.get("action"), 0)
-        status = get_live_gps_status(route_or_order_id, elapsed_seconds=elapsed)
         status["stage"] = override.get("stage", status["stage"])
         status["speed_kmh"] = override.get("speed_kmh", status["speed_kmh"])
         status["last_action"] = override.get("action")
@@ -1203,14 +1114,6 @@ async def farmer_control_vehicle(target_id: str, req: VehicleGPSActionReq, reque
     if user.get("role") != "farmer":
         raise HTTPException(status_code=403, detail="Only farmers managing the dispatch have transport vehicle control.")
 
-    order = await bulk_tracking_order(target_id)
-    participant = await db.bulk_bids.find_one({"bulk_order_id": str(order["_id"]), "farmer_id": user["id"], "status": "ACCEPTED"})
-    if not participant:
-        raise HTTPException(status_code=403, detail="Only a farmer contributing to this shipment can control it")
-    target_id = order["order_number"]
-
-    if req.action not in {"start_trip", "pause_at_yard", "complete_delivery"}:
-        raise HTTPException(status_code=400, detail="Unknown vehicle action")
     new_stage = "HIGHWAY_CRUISE"
     speed = 52
     control_text = "Dispatched and in transit"
@@ -1248,7 +1151,7 @@ async def get_bulk_orders(status: Optional[str] = None):
     results = []
     for bo in raw:
         item = clean_doc(bo)
-        bids = await db.bulk_bids.find({"bulk_order_id": item["id"]}, {"voice_note": 0}).to_list(50)
+        bids = await db.bulk_bids.find({"bulk_order_id": item["id"]}).to_list(50)
         item["bids"] = [clean_doc(b) for b in bids]
         item["bids_count"] = len(bids)
         item["fulfillment_pct"] = round(min((item.get("fulfilled_qty", 0) / max(item.get("required_qty", 1), 1)) * 100, 100.0), 1)
@@ -1257,7 +1160,7 @@ async def get_bulk_orders(status: Optional[str] = None):
     return results
 
 @api_router.get("/bulk-orders/{bulk_id}")
-async def get_bulk_order_detail(bulk_id: str, farmer_location: Optional[str] = None, include_audio: bool = True):
+async def get_bulk_order_detail(bulk_id: str, farmer_location: Optional[str] = None):
     bo = None
     try:
         if ObjectId.is_valid(bulk_id):
@@ -1270,7 +1173,7 @@ async def get_bulk_order_detail(bulk_id: str, farmer_location: Optional[str] = N
         raise HTTPException(status_code=404, detail="Bulk Order not found")
 
     item = clean_doc(bo)
-    bids = await db.bulk_bids.find({"bulk_order_id": item["id"]}, None if include_audio else {"voice_note": 0}).to_list(50)
+    bids = await db.bulk_bids.find({"bulk_order_id": item["id"]}).to_list(50)
     item["bids"] = [clean_doc(b) for b in bids]
     item["bids_count"] = len(bids)
     item["fulfillment_pct"] = round(min((item.get("fulfilled_qty", 0) / max(item.get("required_qty", 1), 1)) * 100, 100.0), 1)
@@ -1288,9 +1191,6 @@ async def get_bulk_order_detail(bulk_id: str, farmer_location: Optional[str] = N
 
     logistics = await db.logistics_routes.find_one({"bulk_order_id": item["id"]})
     if logistics:
-        vehicle = await db.vehicle_status.find_one({"target_id": item["order_number"]})
-        if vehicle:
-            logistics["overall_status"] = vehicle["stage"]
         item["logistics_route"] = clean_doc(logistics)
 
     return item
@@ -1355,17 +1255,6 @@ async def submit_bulk_bid(bulk_id: str, req: BulkBidReq, request: Request):
         required_qty=bo.get("required_qty", 5000.0)
     )
 
-    if req.voice_note:
-        import base64
-        import re
-        audio = re.fullmatch(r"data:audio/(?:webm|ogg|mp4)(?:;codecs=[\w.,-]+)?;base64,([A-Za-z0-9+/=]+)", req.voice_note)
-        if not audio:
-            raise HTTPException(status_code=400, detail="Unsupported voice recording format")
-        try:
-            base64.b64decode(audio.group(1), validate=True)
-        except ValueError:
-            raise HTTPException(status_code=400, detail="Invalid voice recording")
-
     bid_doc = {
         "bulk_order_id": bulk_id,
         "farmer_id": user["id"],
@@ -1379,13 +1268,23 @@ async def submit_bulk_bid(bulk_id: str, req: BulkBidReq, request: Request):
         "pickup_address": req.pickup_address or f"{farmer_loc} Agricultural Yard",
         "distance_km": dist_km,
         "best_match_score": match_score,
-        "voice_note": req.voice_note,
-        "status": "PENDING",
-        "pickup_status": "AWAITING_APPROVAL",
+        "status": "ACCEPTED",
+        "pickup_status": "PICKUP_SCHEDULED",
         "notes": req.notes,
         "created_at": datetime.now(timezone.utc).isoformat()
     }
     await db.bulk_bids.insert_one(bid_doc)
+
+    all_bids = await db.bulk_bids.find({"bulk_order_id": bulk_id, "status": "ACCEPTED"}).to_list(100)
+    total_fulfilled = sum(b.get("quantity", 0) for b in all_bids)
+    
+    new_status = "FULLY_FULFILLED" if total_fulfilled >= bo.get("required_qty", 5000.0) else "OPEN"
+    await db.bulk_orders.update_one(
+        {"_id": ObjectId(bulk_id)},
+        {"$set": {"fulfilled_qty": total_fulfilled, "status": new_status, "updated_at": datetime.now(timezone.utc).isoformat()}}
+    )
+
+    await recalculate_shared_logistics(bulk_id, bo, all_bids)
 
     await db.notifications.insert_one({
         "user_id": bo.get("buyer_id"),
@@ -1409,16 +1308,12 @@ async def manage_bid_status(bulk_id: str, bid_id: str, action: str, request: Req
     if bo.get("buyer_id") != user["id"] and user.get("role") != "admin":
         raise HTTPException(status_code=403, detail="Unauthorized: Only the wholesale buyer who created this order can accept or reject farmer bids.")
 
-    bid = await db.bulk_bids.find_one({"_id": ObjectId(bid_id), "bulk_order_id": bulk_id})
+    bid = await db.bulk_bids.find_one({"_id": ObjectId(bid_id)})
     if not bid:
         raise HTTPException(status_code=404, detail="Bid not found")
 
-    if action not in {"accept", "reject"}:
-        raise HTTPException(status_code=400, detail="Unknown bid decision")
     new_st = "ACCEPTED" if action == "accept" else "REJECTED"
-    decision = await db.bulk_bids.update_one({"_id": ObjectId(bid_id), "status": {"$ne": new_st}}, {"$set": {"status": new_st, "pickup_status": "PICKUP_SCHEDULED" if action == "accept" else "REJECTED"}})
-    if not decision.modified_count:
-        return {"message": "Decision already saved"}
+    await db.bulk_bids.update_one({"_id": ObjectId(bid_id)}, {"$set": {"status": new_st}})
 
     all_bids = await db.bulk_bids.find({"bulk_order_id": bulk_id, "status": "ACCEPTED"}).to_list(100)
     total_fulfilled = sum(b.get("quantity", 0) for b in all_bids)
@@ -1429,7 +1324,7 @@ async def manage_bid_status(bulk_id: str, bid_id: str, action: str, request: Req
         {"$set": {"fulfilled_qty": total_fulfilled, "status": new_status}}
     )
     
-    await recalculate_shared_logistics(bulk_id, {**bo, "status": new_status}, all_bids)
+    await recalculate_shared_logistics(bulk_id, bo, all_bids)
 
     whatsapp_dispatch = None
     farmer_user = await db.users.find_one({"_id": ObjectId(bid.get("farmer_id"))}) if bid.get("farmer_id") else None
@@ -1631,10 +1526,6 @@ async def create_review(req: ReviewCreateReq, request: Request):
     if not order:
         raise HTTPException(status_code=400, detail="You can only review orders that you have personally purchased.")
 
-    item = next((i for i in order.get("items", []) if i.get("product_id") == req.product_id
-                 and (i.get("farmer_id") or order.get("farmer_id")) == req.farmer_id), None)
-    if not item or not 1 <= req.rating <= 5:
-        raise HTTPException(status_code=400, detail="Choose a purchased product and a rating from 1 to 5")
     doc = {
         "order_id": req.order_id,
         "farmer_id": req.farmer_id,
@@ -1646,12 +1537,6 @@ async def create_review(req: ReviewCreateReq, request: Request):
         "created_at": datetime.now(timezone.utc).isoformat()
     }
     await db.reviews.insert_one(doc)
-    await db.notifications.insert_one({
-        "user_id": req.farmer_id, "type": "product_review", "is_read": False,
-        "title": f"New review for {item.get('name', 'your product')}",
-        "message": f"{doc['consumer_name']} rated it {req.rating}/5. {doc['review_text']}",
-        "created_at": doc["created_at"], "review_id": str(doc["_id"])
-    })
 
     all_revs = await db.reviews.find({"farmer_id": req.farmer_id}).to_list(100)
     avg_rating = round(sum(r.get("rating", 5) for r in all_revs) / max(len(all_revs), 1), 1)

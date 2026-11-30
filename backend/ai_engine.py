@@ -11,19 +11,9 @@ LOCATIONS_COORDS = {
     "Moodbidri": {"lat": 13.0700, "lng": 74.9961},
 }
 
-def location_coords(value):
-    try:
-        lat, lng = (float(n.strip()) for n in value.split(","))
-        if -90 <= lat <= 90 and -180 <= lng <= 180:
-            return {"lat": lat, "lng": lng}
-    except (AttributeError, ValueError):
-        pass
-    return LOCATIONS_COORDS.get(value, LOCATIONS_COORDS["Udupi"])
-
-
 def calculate_distance_km(loc1: str, loc2: str) -> float:
-    c1 = location_coords(loc1)
-    c2 = location_coords(loc2)
+    c1 = LOCATIONS_COORDS.get(loc1, {"lat": 13.3409, "lng": 74.7421})
+    c2 = LOCATIONS_COORDS.get(loc2, {"lat": 13.3409, "lng": 74.7421})
     
     R = 6371.0 # Earth radius in km
     dlat = math.radians(c2["lat"] - c1["lat"])

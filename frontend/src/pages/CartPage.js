@@ -1,4 +1,3 @@
-import CurrentLocation from '../components/common/CurrentLocation';
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import axios from 'axios';
@@ -24,7 +23,7 @@ export default function CartPage() {
       if (user?.delivery_address) {
         setDeliveryAddress(user.delivery_address);
       } else {
-        setDeliveryAddress(userLocation || '');
+        setDeliveryAddress(`Main Road, near Syndicate Circle, ${userLocation}, Karnataka`);
       }
     } catch (e) {
       toast.error('Failed to load cart');
@@ -177,7 +176,6 @@ export default function CartPage() {
                   <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
                     Delivery Address ({userLocation})
                   </label>
-                  <CurrentLocation onSelect={setDeliveryAddress} />
                   <textarea
                     rows={2}
                     data-testid="checkout-delivery-address-input"

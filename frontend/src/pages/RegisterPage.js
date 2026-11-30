@@ -1,4 +1,3 @@
-import CurrentLocation from '../components/common/CurrentLocation';
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
@@ -11,7 +10,6 @@ export default function RegisterPage() {
   const navigate = useNavigate();
 
   const [role, setRole] = useState('farmer'); // 'farmer' or 'consumer'
-  const [authMethod, setAuthMethod] = useState('standard'); // 'standard' or 'google'
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -63,11 +61,8 @@ export default function RegisterPage() {
     }
   };
 
-  const handleGoogleRegister = (selectedRole) => {
-    // REMINDER: DO NOT HARDCODE THE URL, OR ADD ANY FALLBACKS OR REDIRECT URLS, THIS BREAKS THE AUTH
-    localStorage.setItem('kisan_oauth_pending_role', selectedRole);
-    const redirectUrl = window.location.origin + (selectedRole === 'farmer' ? '/farmer/dashboard' : '/marketplace');
-    window.location.href = `https://auth.emergentagent.com/?redirect=${encodeURIComponent(redirectUrl)}`;
+  const handleMockSignIn = (selectedRole) => {
+    navigate(`/mock-signin?role=${selectedRole}`);
   };
 
   return (
@@ -83,7 +78,7 @@ export default function RegisterPage() {
             Create Your KisanConnect Account
           </h2>
           <p className="text-xs sm:text-sm text-slate-500">
-            Select Farmer or Consumer account type with email, phone, or Google
+            Select Farmer or Consumer account type with email, phone, or Mock Sign-In
           </p>
         </div>
 
@@ -109,19 +104,19 @@ export default function RegisterPage() {
           </button>
         </div>
 
-        {/* Quick Google Sign-Up Alternative */}
+        {/* Quick Mock Sign-In Alternative */}
         <div className="bg-white p-4 rounded-2xl border border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3 shadow-sm">
           <div className="text-xs text-slate-600">
-            Prefer instant 1-click registration?
+            Prefer instant 1-click mock sign-in?
           </div>
           <button
             type="button"
-            data-testid="google-register-btn"
-            onClick={() => handleGoogleRegister(role)}
+            data-testid="mock-register-btn"
+            onClick={() => handleMockSignIn(role)}
             className="w-full sm:w-auto px-4 py-2 bg-slate-50 hover:bg-slate-100 border border-slate-300 rounded-xl font-bold text-xs flex items-center justify-center gap-2 text-slate-800 transition shadow-sm"
           >
-            <span className="w-4 h-4 rounded-full bg-red-600 text-white flex items-center justify-center text-[9px] font-bold">G</span>
-            <span>Sign up as {role === 'farmer' ? 'Farmer' : 'Consumer'} with Google</span>
+            <span className="w-4 h-4 rounded-full bg-emerald-700 text-white flex items-center justify-center text-[9px] font-bold">M</span>
+            <span>Mock Sign-In as {role === 'farmer' ? 'Farmer' : 'Consumer'}</span>
           </button>
         </div>
 
@@ -198,15 +193,13 @@ export default function RegisterPage() {
               <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
                 Regional Hub / City
               </label>
-              <CurrentLocation onSelect={setLocation} />
-                  <select
+              <select
                 data-testid="register-location-select"
                 value={location}
                 onChange={(e) => setLocation(e.target.value)}
                 className="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-600 focus:outline-none bg-white"
               >
-                {location.includes(',') && <option value={location}>{location}</option>}
-                  <option value="Udupi">Udupi (Coastal Plain)</option>
+                <option value="Udupi">Udupi (Coastal Plain)</option>
                 <option value="Manipal">Manipal (Commercial & Institutional Hub)</option>
                 <option value="Kundapura">Kundapura (Agro Cluster)</option>
                 <option value="Mangalore">Mangalore (Mandi & Port Terminal)</option>
@@ -226,8 +219,7 @@ export default function RegisterPage() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="block text-[11px] font-semibold text-emerald-900 mb-1">Farm Specific Location</label>
-                    <CurrentLocation onSelect={setFarmLocation} />
-                  <input
+                    <input
                       type="text"
                       data-testid="register-farm-location"
                       value={farmLocation}
@@ -317,7 +309,6 @@ export default function RegisterPage() {
 
                 <div>
                   <label className="block text-[11px] font-semibold text-amber-900 mb-1">Primary Delivery Address</label>
-                  <CurrentLocation onSelect={setDeliveryAddress} />
                   <textarea
                     data-testid="register-delivery-address"
                     rows={2}

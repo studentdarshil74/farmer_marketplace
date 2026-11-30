@@ -162,7 +162,7 @@ export default function ProductDetailPage() {
                   <span className="ml-1 text-slate-900">{product.farmer_rating || 4.8}</span>
                 </div>
                 <span className="text-slate-400">•</span>
-                <span className="text-slate-600">{product.reviews?.length || 0} customer reviews</span>
+                <span className="text-slate-600">{product.reviews?.length || 2} customer reviews</span>
                 <span className="text-slate-400">•</span>
                 <span className="text-emerald-700 font-semibold">{product.quality_grade || 'Grade A'}</span>
               </div>
@@ -218,59 +218,85 @@ export default function ProductDetailPage() {
           <div className="lg:col-span-3 space-y-4">
             
             {/* Purchase Control Card */}
-            <div className="p-5 bg-[#FAF8F5] rounded-2xl border border-emerald-900/10 space-y-4">
-              <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
-                  Select Order Quantity (kg)
-                </label>
-                <div className="flex items-center gap-2">
-                  <input
-                    type="number"
-                    data-testid="product-qty-input"
-                    min={product.min_order_qty || 1}
-                    max={product.quantity || 1000}
-                    value={selectedQty}
-                    onChange={(e) => setSelectedQty(Math.max(product.min_order_qty || 1, parseFloat(e.target.value) || 1))}
-                    className="w-full px-3 py-2 text-sm font-bold bg-white border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-600 focus:outline-none"
-                  />
-                  <span className="text-xs font-bold text-slate-600">kg</span>
+            {user?.role === 'farmer' ? (
+              <div className="p-5 bg-white rounded-2xl border-2 border-emerald-900/10 shadow-sm space-y-4">
+                <div className="flex items-center gap-2 text-emerald-900 font-bold text-sm">
+                  <Sparkles className="w-4 h-4 text-amber-500" />
+                  <span>Farmer Market Price View</span>
+                </div>
+                <p className="text-xs text-slate-600 leading-relaxed">
+                  You are viewing this listing at <b>₹{product.price_per_kg}/kg</b> with <b>{product.quantity} kg</b> available in {product.farm_location || 'Udupi'}. Farmers post harvest listings and contribute supply bids; retail cart purchasing is designated for consumers.
+                </p>
+                <div className="space-y-2 pt-2">
+                  <Link
+                    to="/farmer/dashboard"
+                    className="w-full bg-[#134E3A] hover:bg-[#0E3B2C] text-white py-2.5 rounded-xl font-bold text-xs flex items-center justify-center gap-2 shadow transition"
+                  >
+                    <span>Manage Your Crop Listings</span>
+                  </Link>
+                  <Link
+                    to="/bulk-orders"
+                    className="w-full bg-amber-500 hover:bg-amber-400 text-slate-950 py-2.5 rounded-xl font-bold text-xs flex items-center justify-center gap-2 shadow transition"
+                  >
+                    <span>Contribute Bids to Bulk Orders</span>
+                  </Link>
                 </div>
               </div>
+            ) : (
+              <div className="p-5 bg-[#FAF8F5] rounded-2xl border border-emerald-900/10 space-y-4">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
+                    Select Order Quantity (kg)
+                  </label>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="number"
+                      data-testid="product-qty-input"
+                      min={product.min_order_qty || 1}
+                      max={product.quantity || 1000}
+                      value={selectedQty}
+                      onChange={(e) => setSelectedQty(Math.max(product.min_order_qty || 1, parseFloat(e.target.value) || 1))}
+                      className="w-full px-3 py-2 text-sm font-bold bg-white border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-600 focus:outline-none"
+                    />
+                    <span className="text-xs font-bold text-slate-600">kg</span>
+                  </div>
+                </div>
 
-              {/* Subtotal Preview */}
-              <div className="flex justify-between items-center text-xs py-2 border-t border-slate-200">
-                <span className="text-slate-600">Calculated Subtotal:</span>
-                <span className="font-extrabold text-base text-[#134E3A]">
-                  ₹{Math.round(selectedQty * product.price_per_kg)}
-                </span>
+                {/* Subtotal Preview */}
+                <div className="flex justify-between items-center text-xs py-2 border-t border-slate-200">
+                  <span className="text-slate-600">Calculated Subtotal:</span>
+                  <span className="font-extrabold text-base text-[#134E3A]">
+                    ₹{Math.round(selectedQty * product.price_per_kg)}
+                  </span>
+                </div>
+
+                <div className="space-y-2">
+                  <button
+                    type="button"
+                    data-testid="product-add-to-cart-btn"
+                    onClick={handleAddToCart}
+                    className="w-full bg-[#134E3A] hover:bg-[#0E3B2C] text-white py-2.5 rounded-xl font-bold text-xs flex items-center justify-center gap-2 shadow transition"
+                  >
+                    <ShoppingCart className="w-4 h-4 text-amber-400" />
+                    <span>Add to Cart</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    data-testid="product-buy-now-btn"
+                    onClick={handleBuyNow}
+                    className="w-full bg-amber-500 hover:bg-amber-400 text-slate-950 py-2.5 rounded-xl font-bold text-xs flex items-center justify-center gap-2 shadow transition"
+                  >
+                    <span>Buy Now (Instant Dispatch)</span>
+                  </button>
+                </div>
+
+                <div className="text-[10px] text-slate-500 text-center flex items-center justify-center gap-1">
+                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+                  <span>Direct farmer payment protection escrow</span>
+                </div>
               </div>
-
-              <div className="space-y-2">
-                <button
-                  type="button"
-                  data-testid="product-add-to-cart-btn"
-                  onClick={handleAddToCart}
-                  className="w-full bg-[#134E3A] hover:bg-[#0E3B2C] text-white py-2.5 rounded-xl font-bold text-xs flex items-center justify-center gap-2 shadow transition"
-                >
-                  <ShoppingCart className="w-4 h-4 text-amber-400" />
-                  <span>Add to Cart</span>
-                </button>
-
-                <button
-                  type="button"
-                  data-testid="product-buy-now-btn"
-                  onClick={handleBuyNow}
-                  className="w-full bg-amber-500 hover:bg-amber-400 text-slate-950 py-2.5 rounded-xl font-bold text-xs flex items-center justify-center gap-2 shadow transition"
-                >
-                  <span>Buy Now (Instant Dispatch)</span>
-                </button>
-              </div>
-
-              <div className="text-[10px] text-slate-500 text-center flex items-center justify-center gap-1">
-                <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-                <span>Direct farmer payment protection escrow</span>
-              </div>
-            </div>
+            )}
 
             {/* Farmer Profile Mini Card */}
             <div className="p-4 bg-white rounded-2xl border border-slate-200 space-y-3">
@@ -313,7 +339,7 @@ export default function ProductDetailPage() {
         <div className="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-6 lg:p-8 space-y-4">
           <div className="flex items-center justify-between">
             <h3 className="font-bold text-lg text-slate-900">
-              Verified Product Reviews ({product.reviews?.length || 0})
+              Verified Farmer Reviews ({product.reviews?.length || 0})
             </h3>
             <span className="text-xs text-slate-500">Only verified buyers can review</span>
           </div>

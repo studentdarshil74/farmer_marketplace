@@ -113,3 +113,44 @@ code {
         border-bottom-color: inherit;
     }
 }
+
+/* Continuous Circular Train Marquee Animations */
+@keyframes trainScroll {
+    0% {
+        transform: translateX(0);
+    }
+    100% {
+        transform: translateX(-50%);
+    }
+}
+
+@keyframes trainScrollReverse {
+    0% {
+        transform: translateX(-50%);
+    }
+    100% {
+        transform: translateX(0);
+    }
+}
+
+.train-track {
+    display: flex;
+    width: max-content;
+    animation: trainScroll 30s linear infinite;
+    will-change: transform;
+}
+
+.train-track:hover {
+    animation-play-state: paused;
+}
+
+.train-track-reverse {
+    display: flex;
+    width: max-content;
+    animation: trainScrollReverse 35s linear infinite;
+    will-change: transform;
+}
+
+.train-track-reverse:hover {
+    animation-play-state: paused;
+}

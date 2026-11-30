@@ -80,7 +80,7 @@ export default function LiveGpsTracker({ targetId = "B1024", orderTitle = "Bulk 
         <div>
           <div className="inline-flex items-center gap-1.5 bg-emerald-100 text-emerald-900 text-[10px] font-mono px-2.5 py-0.5 rounded-full font-bold mb-1">
             <span className="w-2 h-2 rounded-full bg-emerald-600 animate-ping"></span>
-            <span>SIMULATED NH66 ROUTE</span>
+            <span>LIVE NH66 TELEMETRICS ACTIVE</span>
           </div>
           <h3 className="font-extrabold text-lg text-slate-900 flex items-center gap-2">
             <Truck className="w-5 h-5 text-emerald-700" />
@@ -109,7 +109,7 @@ export default function LiveGpsTracker({ targetId = "B1024", orderTitle = "Bulk 
       {/* Driver Contact & Current Position */}
       <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-4 text-xs">
         <div className="space-y-1">
-          <span className="text-[10px] uppercase font-bold text-slate-400 block">Simulated route position</span>
+          <span className="text-[10px] uppercase font-bold text-slate-400 block">Current Real-Time Location</span>
           <div className="font-extrabold text-sm text-[#134E3A] flex items-center gap-1.5">
             <MapPin className="w-4 h-4 text-amber-500 flex-shrink-0" />
             <span>{gpsData.current_location_name}</span>

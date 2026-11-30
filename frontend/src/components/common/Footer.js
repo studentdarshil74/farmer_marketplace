@@ -18,7 +18,7 @@ export default function Footer() {
               </span>
             </div>
             <p className="text-xs text-emerald-300/80 leading-relaxed">
-              Empowering farmers across India with direct-to-consumer commerce, collaborative bulk order aggregation, and AI-powered market intelligence. Eliminating middlemen for honest fair trade.
+              Empowering farmers across South India with direct-to-consumer commerce, collaborative bulk order aggregation, and AI-powered market intelligence. Eliminating middlemen for honest fair trade.
             </p>
             <div className="flex items-center gap-3 text-xs text-amber-300 pt-1">
               <ShieldCheck className="w-4 h-4 text-emerald-400" />
@@ -26,9 +26,9 @@ export default function Footer() {
             </div>
           </div>
 
-          {/* India Regional Hubs */}
+          {/* South India Regional Hubs */}
           <div>
-            <h4 className="text-white text-sm font-bold uppercase tracking-wider mb-3">Nearby Regional Hubs</h4>
+            <h4 className="text-white text-sm font-bold uppercase tracking-wider mb-3">Regional Hubs</h4>
             <ul className="space-y-1.5 text-xs text-emerald-200/80">
               <li className="flex items-center gap-1.5"><MapPin className="w-3.5 h-3.5 text-amber-400" /> Udupi & Brahmavar Yard</li>
               <li className="flex items-center gap-1.5"><MapPin className="w-3.5 h-3.5 text-amber-400" /> Manipal Wholesale Terminal</li>
@@ -64,6 +64,7 @@ export default function Footer() {
                 <span>support@kisanconnect.ai</span>
               </p>
               <div className="p-2.5 rounded-lg bg-emerald-900/40 border border-emerald-800/60 mt-2">
+                <div className="text-[11px] font-bold text-amber-300">KisanConnect AI Platform</div>
                 <div className="text-[10px] text-emerald-300/70">Connecting Demand → Collective Supply → Smart Logistics</div>
               </div>
             </div>

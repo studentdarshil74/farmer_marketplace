@@ -114,6 +114,33 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
+  const mockLogin = async ({ name, email, role, location }) => {
+    try {
+      setLoading(true);
+      const res = await axios.post(`${API}/auth/social-login`, {
+        provider: 'mock',
+        name,
+        email,
+        role,
+        location
+      });
+      setToken(res.data.token);
+      setUser(res.data.user);
+      if (res.data.user.location) {
+        setUserLocation(res.data.user.location);
+        localStorage.setItem('kisan_location', res.data.user.location);
+      }
+      toast.success(`Signed in as ${res.data.user.name} (${res.data.user.role.toUpperCase()})`);
+      return res.data.user;
+    } catch (err) {
+      const msg = err.response?.data?.detail || 'Mock sign-in failed';
+      toast.error(msg);
+      throw new Error(msg);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const logout = async () => {
     try {
       await axios.post(`${API}/auth/logout`);
@@ -142,6 +169,7 @@ export const AuthProvider = ({ children }) => {
         login,
         register,
         demoLogin,
+        mockLogin,
         logout,
         checkAuth,
         API

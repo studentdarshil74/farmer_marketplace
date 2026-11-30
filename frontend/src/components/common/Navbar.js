@@ -1,4 +1,3 @@
-import CurrentLocation from './CurrentLocation';
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
@@ -54,26 +53,29 @@ export default function Navbar() {
     }
   };
 
+  const fetchNotifications = async () => {
+    if (!user) return;
+    try {
+      const res = await axios.get(`${API}/notifications`);
+      setNotifications(res.data);
+    } catch (e) {
+      // ignore
+    }
+  };
 
   useEffect(() => {
     fetchCart();
-    setNotifications([]);
-    let active = true;
-    const refresh = async () => {
-      if (!user) return;
-      try {
-        const res = await axios.get(`${API}/notifications`);
-        if (active) setNotifications(res.data);
-      } catch { /* Retry on the next refresh. */ }
-    };
-    refresh();
-    const notificationsTimer = setInterval(refresh, 8000);
+    fetchNotifications();
     const interval = setInterval(fetchCart, 8000);
-    return () => { active = false; clearInterval(notificationsTimer); clearInterval(interval); };
+    return () => clearInterval(interval);
   }, [user]);
 
   const handleSearchSubmit = (e) => {
     e.preventDefault();
+    if (!user) {
+      navigate('/login');
+      return;
+    }
     if (searchQuery.trim()) {
       navigate(`/marketplace?search=${encodeURIComponent(searchQuery.trim())}`);
     } else {
@@ -94,55 +96,28 @@ export default function Navbar() {
 
   return (
     <>
-      {/* 1-Click Role Quick-Demo Bar (FARMER & CONSUMER ONLY) */}
+      {/* Top Utility Bar (Language & Platform Status) */}
       <div 
-        data-testid="demo-role-switcher" 
-        className="bg-emerald-950 text-emerald-100 text-xs py-1.5 px-4 border-b border-emerald-900 flex flex-wrap items-center justify-between gap-2"
+        className="bg-emerald-950 text-emerald-100 text-xs py-1.5 px-4 border-b border-emerald-900 flex items-center justify-between gap-2"
       >
         <div className="flex items-center gap-2">
-          <span className="bg-amber-500/20 text-amber-300 font-semibold px-2 py-0.5 rounded border border-amber-500/30 text-[11px]">
-            ⚡ Quick Demo Accounts:
+          <span className="bg-emerald-800/80 text-amber-300 font-semibold px-2 py-0.5 rounded border border-emerald-700 text-[11px] flex items-center gap-1">
+            <Sprout className="w-3 h-3 text-amber-400" />
+            <span>KisanConnect AI</span>
           </span>
-          <span className="hidden md:inline text-emerald-300/80">Select account role:</span>
+          <span className="hidden sm:inline text-emerald-300/80 text-[11px]">
+            Direct Agricultural Commerce · Zero Intermediaries
+          </span>
         </div>
-        <div className="flex items-center gap-2 flex-wrap">
-          <button
-            data-testid="demo-login-farmer"
-            onClick={() => demoLogin('farmer')}
-            className={`px-2.5 py-0.5 rounded transition ${user?.email === 'ramesh.farmer@kisan.com' ? 'bg-emerald-600 text-white font-bold' : 'bg-emerald-900/60 hover:bg-emerald-800 text-emerald-200'}`}
-          >
-            🌾 Farmer (Ramesh, Udupi)
-          </button>
-          <button
-            data-testid="demo-login-farmer2"
-            onClick={() => demoLogin('farmer2')}
-            className={`px-2.5 py-0.5 rounded transition ${user?.email === 'suresh.farmer@kisan.com' ? 'bg-emerald-600 text-white font-bold' : 'bg-emerald-900/60 hover:bg-emerald-800 text-emerald-200'}`}
-          >
-            🌾 Farmer 2 (Suresh, Kundapura)
-          </button>
-          <button
-            data-testid="demo-login-bulk-buyer"
-            onClick={() => demoLogin('consumer_bulk')}
-            className={`px-2.5 py-0.5 rounded transition ${user?.email === 'priya.buyer@manipalfresh.com' ? 'bg-amber-600 text-white font-bold' : 'bg-emerald-900/60 hover:bg-emerald-800 text-emerald-200'}`}
-          >
-            🏢 Consumer / Bulk Buyer (Priya, Manipal)
-          </button>
-          <button
-            data-testid="demo-login-consumer"
-            onClick={() => demoLogin('consumer')}
-            className={`px-2.5 py-0.5 rounded transition ${user?.email === 'anita.consumer@gmail.com' ? 'bg-emerald-600 text-white font-bold' : 'bg-emerald-900/60 hover:bg-emerald-800 text-emerald-200'}`}
-          >
-            🛒 Consumer (Anita, Mangalore)
-          </button>
-
+        <div className="flex items-center gap-2">
           {/* Language Switcher */}
-          <div className="ml-2 flex items-center gap-1 border-l border-emerald-800 pl-2">
-            <Globe className="w-3 h-3 text-amber-400" />
+          <div className="flex items-center gap-1 pl-2">
+            <Globe className="w-3.5 h-3.5 text-amber-400" />
             <select
               data-testid="language-select"
               value={language}
               onChange={(e) => changeLanguage(e.target.value)}
-              className="bg-emerald-900 text-emerald-100 text-[11px] font-bold px-1.5 py-0.5 rounded border border-emerald-700 focus:outline-none"
+              className="bg-emerald-900 text-emerald-100 text-[11px] font-bold px-2 py-0.5 rounded border border-emerald-700 focus:outline-none cursor-pointer"
             >
               <option value="en">English (EN)</option>
               <option value="kn">ಕನ್ನಡ (KN)</option>
@@ -175,7 +150,7 @@ export default function Navbar() {
             </Link>
 
             {/* Dynamic Location Selector with Custom Town Entry */}
-            <div className="relative">
+            <div className="relative hidden lg:block">
               <button
                 data-testid="location-selector-button"
                 onClick={() => setShowLocationDropdown(!showLocationDropdown)}
@@ -191,7 +166,6 @@ export default function Navbar() {
               {showLocationDropdown && (
                 <div className="absolute left-0 mt-2 w-56 bg-white text-slate-800 rounded-xl shadow-xl border border-slate-200 p-2 z-50 animate-in fade-in zoom-in-95">
                   <div className="px-2 py-1 text-[10px] font-bold text-slate-400 uppercase tracking-wider">{t('select_region')}</div>
-                  <CurrentLocation onSelect={value => { updateLocation(value); setShowLocationDropdown(false); }} />
                   {availableLocations.map((loc) => (
                     <button
                       key={loc}
@@ -258,29 +232,33 @@ export default function Navbar() {
 
             {/* Right Action Icons & Navigation */}
             <div className="flex items-center gap-2 sm:gap-4">
-              {/* Marketplace Link */}
-              <Link
-                to="/marketplace"
-                data-testid="nav-link-marketplace"
-                className={`text-xs sm:text-sm font-medium px-2.5 py-1.5 rounded-lg transition ${location.pathname === '/marketplace' ? 'bg-emerald-800 text-amber-300' : 'text-emerald-100 hover:text-white hover:bg-emerald-800/50'}`}
-              >
-                {t('marketplace')}
-              </Link>
+              {/* Marketplace Link - Available to both logged in roles */}
+              {user && (
+                <Link
+                  to="/marketplace"
+                  data-testid="nav-link-marketplace"
+                  className={`text-xs sm:text-sm font-medium px-2.5 py-1.5 rounded-lg transition ${location.pathname === '/marketplace' ? 'bg-emerald-800 text-amber-300' : 'text-emerald-100 hover:text-white hover:bg-emerald-800/50'}`}
+                >
+                  {user.role === 'farmer' ? 'Market Rates' : t('marketplace')}
+                </Link>
+              )}
 
-              {/* Bulk Orders Marketplace */}
-              <Link
-                to="/bulk-orders"
-                data-testid="nav-link-bulk-orders"
-                className={`relative text-xs sm:text-sm font-medium px-2.5 py-1.5 rounded-lg transition flex items-center gap-1.5 ${location.pathname.startsWith('/bulk-orders') ? 'bg-emerald-800 text-amber-300' : 'text-emerald-100 hover:text-white hover:bg-emerald-800/50'}`}
-              >
-                <Layers className="w-3.5 h-3.5 text-amber-400" />
-                <span>{t('bulk_orders')}</span>
-                <span className="hidden sm:inline-block bg-amber-500 text-slate-950 font-bold text-[9px] px-1.5 rounded-full uppercase">
-                  5,000kg
-                </span>
-              </Link>
+              {/* Bulk Orders Link */}
+              {user && (
+                <Link
+                  to="/bulk-orders"
+                  data-testid="nav-link-bulk-orders"
+                  className={`relative text-xs sm:text-sm font-medium px-2.5 py-1.5 rounded-lg transition flex items-center gap-1.5 ${location.pathname.startsWith('/bulk-orders') ? 'bg-emerald-800 text-amber-300' : 'text-emerald-100 hover:text-white hover:bg-emerald-800/50'}`}
+                >
+                  <Layers className="w-3.5 h-3.5 text-amber-400" />
+                  <span>{user.role === 'farmer' ? 'Contribute Bids' : t('bulk_orders')}</span>
+                  <span className="hidden sm:inline-block bg-amber-500 text-slate-950 font-bold text-[9px] px-1.5 rounded-full uppercase">
+                    5,000kg
+                  </span>
+                </Link>
+              )}
 
-              {/* Farmer Hub */}
+              {/* Farmer Only Hub & Tools */}
               {user?.role === 'farmer' && (
                 <>
                   <Link
@@ -357,21 +335,23 @@ export default function Navbar() {
                 </div>
               )}
 
-              {/* Cart Button */}
-              <Link
-                to="/cart"
-                data-testid="nav-cart-button"
-                className="relative flex items-center gap-1.5 bg-emerald-900/90 hover:bg-emerald-800 px-3 py-1.5 rounded-lg border border-emerald-700/60 transition"
-              >
-                <ShoppingCart className="w-4 h-4 text-amber-400" />
-                <span className="text-xs font-bold text-white hidden sm:inline">{t('cart')}</span>
-                <span 
-                  data-testid="cart-badge-count" 
-                  className="bg-amber-500 text-slate-950 font-black text-xs px-1.5 py-0.2 rounded-full min-w-5 text-center"
+              {/* Cart Button - ONLY for Consumers/Buyers (FARMERS DO NOT HAVE CART) */}
+              {user && user.role !== 'farmer' && (
+                <Link
+                  to="/cart"
+                  data-testid="nav-cart-button"
+                  className="relative flex items-center gap-1.5 bg-emerald-900/90 hover:bg-emerald-800 px-3 py-1.5 rounded-lg border border-emerald-700/60 transition"
                 >
-                  {cartCount}
-                </span>
-              </Link>
+                  <ShoppingCart className="w-4 h-4 text-amber-400" />
+                  <span className="text-xs font-bold text-white hidden sm:inline">{t('cart')}</span>
+                  <span 
+                    data-testid="cart-badge-count" 
+                    className="bg-amber-500 text-slate-950 font-black text-xs px-1.5 py-0.2 rounded-full min-w-5 text-center"
+                  >
+                    {cartCount}
+                  </span>
+                </Link>
+              )}
 
               {/* User Account / Login */}
               {user ? (
@@ -439,16 +419,32 @@ export default function Navbar() {
               <span>{t('deliver_to')} <b>{userLocation}</b></span>
             </div>
             <div className="grid grid-cols-2 gap-2 pt-2 border-t border-emerald-900 text-xs">
-              <Link to="/marketplace" onClick={() => setMobileMenuOpen(false)} className="py-2 text-emerald-100">{t('marketplace')}</Link>
-              <Link to="/bulk-orders" onClick={() => setMobileMenuOpen(false)} className="py-2 text-emerald-100">{t('bulk_orders')}</Link>
+              {user && (
+                <>
+                  <Link to="/marketplace" onClick={() => setMobileMenuOpen(false)} className="py-2 text-emerald-100">{user.role === 'farmer' ? 'Market Rates' : t('marketplace')}</Link>
+                  <Link to="/bulk-orders" onClick={() => setMobileMenuOpen(false)} className="py-2 text-emerald-100">{user.role === 'farmer' ? 'Contribute Bids' : t('bulk_orders')}</Link>
+                  {user.role !== 'farmer' && (
+                    <>
+                      <Link to="/cart" onClick={() => setMobileMenuOpen(false)} className="py-2 text-emerald-100">{t('cart')} ({cartCount})</Link>
+                      <Link to="/my-orders" onClick={() => setMobileMenuOpen(false)} className="py-2 text-emerald-100">My Orders</Link>
+                    </>
+                  )}
+                </>
+              )}
               {user?.role === 'farmer' && (
                 <>
                   <Link to="/farmer/dashboard" onClick={() => setMobileMenuOpen(false)} className="py-2 text-amber-300 font-bold">{t('farmer_hub')}</Link>
                   <Link to="/farmer/advisor" onClick={() => setMobileMenuOpen(false)} className="py-2 text-amber-300">{t('ai_advisor')}</Link>
+                  <Link to="/farmer/logistics" onClick={() => setMobileMenuOpen(false)} className="py-2 text-amber-300">Live Logistics</Link>
                 </>
               )}
               <Link to="/help-support" onClick={() => setMobileMenuOpen(false)} className="py-2 text-emerald-100">{t('help_support')}</Link>
-              <Link to="/my-orders" onClick={() => setMobileMenuOpen(false)} className="py-2 text-emerald-100">My Orders</Link>
+              {!user && (
+                <>
+                  <Link to="/login" onClick={() => setMobileMenuOpen(false)} className="py-2 text-amber-300 font-bold">{t('login')}</Link>
+                  <Link to="/register" onClick={() => setMobileMenuOpen(false)} className="py-2 text-emerald-100">{t('signup')}</Link>
+                </>
+              )}
             </div>
           </div>
         )}

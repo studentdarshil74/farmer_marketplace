@@ -1,4 +1,3 @@
-import CurrentLocation from '../components/common/CurrentLocation';
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import axios from 'axios';
@@ -546,8 +545,7 @@ export default function FarmerDashboard() {
 
                   <div>
                     <label className="block text-xs font-bold text-slate-700 mb-1">Farm Specific Location</label>
-                    <CurrentLocation onSelect={setPFarmLoc} />
-                  <input
+                    <input
                       type="text"
                       value={pFarmLoc}
                       onChange={(e) => setPFarmLoc(e.target.value)}

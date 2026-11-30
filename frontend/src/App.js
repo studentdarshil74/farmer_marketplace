@@ -10,7 +10,7 @@ import PlatformChatbot from './components/common/PlatformChatbot';
 import LandingPage from './pages/LandingPage';
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
-import AuthCallback from './pages/AuthCallback';
+import MockSignInPage from './pages/MockSignInPage';
 import MarketplacePage from './pages/MarketplacePage';
 import ProductDetailPage from './pages/ProductDetailPage';
 import CartPage from './pages/CartPage';
@@ -32,18 +32,12 @@ const ProtectedRoute = ({ children, allowedRoles }) => {
     return <Navigate to="/login" replace />;
   }
   if (allowedRoles && !allowedRoles.includes(user.role)) {
-    return <Navigate to="/marketplace" replace />;
+    return <Navigate to={user.role === 'farmer' ? '/farmer/dashboard' : '/marketplace'} replace />;
   }
   return children;
 };
 
 function AppRoutes() {
-  const location = useLocation();
-  // Check URL fragment (not query params) for session_id
-  if (location.hash?.includes('session_id=')) {
-    return <AuthCallback />;
-  }
-
   return (
     <div className="flex flex-col min-h-screen bg-[#FAF8F5]">
       <Navbar />
@@ -52,18 +46,60 @@ function AppRoutes() {
           <Route path="/" element={<LandingPage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
-          <Route path="/auth/callback" element={<AuthCallback />} />
+          <Route path="/mock-signin" element={<MockSignInPage />} />
           <Route path="/help-support" element={<HelpSupportPage />} />
           
-          {/* Consumer & Public Marketplace */}
-          <Route path="/marketplace" element={<MarketplacePage />} />
-          <Route path="/products/:id" element={<ProductDetailPage />} />
-          <Route path="/cart" element={<CartPage />} />
-          <Route path="/my-orders" element={<MyOrdersPage />} />
+          {/* Consumer & Marketplace (Protected - Requires Sign In) */}
+          <Route 
+            path="/marketplace" 
+            element={
+              <ProtectedRoute>
+                <MarketplacePage />
+              </ProtectedRoute>
+            } 
+          />
+          <Route 
+            path="/products/:id" 
+            element={
+              <ProtectedRoute>
+                <ProductDetailPage />
+              </ProtectedRoute>
+            } 
+          />
+          <Route 
+            path="/cart" 
+            element={
+              <ProtectedRoute allowedRoles={['consumer']}>
+                <CartPage />
+              </ProtectedRoute>
+            } 
+          />
+          <Route 
+            path="/my-orders" 
+            element={
+              <ProtectedRoute allowedRoles={['consumer']}>
+                <MyOrdersPage />
+              </ProtectedRoute>
+            } 
+          />
           
-          {/* Bulk Orders Marketplace & Bidding */}
-          <Route path="/bulk-orders" element={<BulkOrdersPage />} />
-          <Route path="/bulk-orders/:id" element={<BulkOrderDetailPage />} />
+          {/* Bulk Orders Marketplace & Bidding (Protected - Requires Sign In) */}
+          <Route 
+            path="/bulk-orders" 
+            element={
+              <ProtectedRoute>
+                <BulkOrdersPage />
+              </ProtectedRoute>
+            } 
+          />
+          <Route 
+            path="/bulk-orders/:id" 
+            element={
+              <ProtectedRoute>
+                <BulkOrderDetailPage />
+              </ProtectedRoute>
+            } 
+          />
 
           {/* Farmer Hub */}
           <Route 

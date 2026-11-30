@@ -1,4 +1,3 @@
-import OrderTransport from '../components/common/OrderTransport';
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { useAuth } from '../context/AuthContext';
@@ -14,23 +13,6 @@ import { toast } from 'sonner';
 
 export default function LogisticsPage() {
   const { API, user } = useAuth();
-  const [shipments, setShipments] = useState([]);
-  const [shipmentId, setShipmentId] = useState('');
-  const shipment = shipments.find(order => order.id === shipmentId) || shipments[0];
-  useEffect(() => {
-    let active = true;
-    setShipments([]);
-    if (!user?.id) return;
-    const refresh = async () => {
-      try {
-        const { data } = await axios.get(`${API}/orders/my-orders`);
-        if (active) setShipments(data);
-      } catch { /* Retry on the next refresh. */ }
-    };
-    refresh();
-    const timer = setInterval(refresh, 10000);
-    return () => { active = false; clearInterval(timer); };
-  }, [API, user?.id]);
   const [bulkOrders, setBulkOrders] = useState([]);
   const [selectedBulk, setSelectedBulk] = useState(null);
   const [logistics, setLogistics] = useState(null);
@@ -44,6 +26,8 @@ export default function LogisticsPage() {
       if (res.data.length > 0) {
         const first = res.data[0];
         setSelectedBulk(first);
+        const detailRes = await axios.get(`${API}/bulk-orders/${first.id}`);
+        setLogistics(detailRes.data.logistics_route);
       }
     } catch (e) {
       toast.error('Failed to load shared logistics routes');
@@ -56,20 +40,15 @@ export default function LogisticsPage() {
     fetchLogisticsData();
   }, []);
 
-  useEffect(() => {
-    if (!selectedBulk) return;
-    let active = true;
-    setLogistics(null);
-    const refresh = async () => {
-      try {
-        const res = await axios.get(`${API}/bulk-orders/${selectedBulk.id}`, {params: {include_audio: false}});
-        if (active) setLogistics(res.data.logistics_route);
-      } catch { /* Retry on the next refresh. */ }
-    };
-    refresh();
-    const timer = setInterval(refresh, 6000);
-    return () => { active = false; clearInterval(timer); };
-  }, [selectedBulk, API]);
+  const handleSelectBulk = async (bo) => {
+    setSelectedBulk(bo);
+    try {
+      const res = await axios.get(`${API}/bulk-orders/${bo.id}`);
+      setLogistics(res.data.logistics_route);
+    } catch (e) {
+      // ignore
+    }
+  };
 
   return (
     <div className="bg-[#FAF8F5] min-h-screen py-8 px-4 sm:px-6 lg:px-8 text-[#1A2E26]">
@@ -91,20 +70,11 @@ export default function LogisticsPage() {
           </div>
         </div>
 
-        {shipment && <section className="rounded-2xl bg-white p-4">
-          <label className="block font-semibold">My shipments
-            <select className="ml-2 rounded border p-1" value={shipment.id} onChange={e => setShipmentId(e.target.value)}>
-              {shipments.map(order => <option key={order.id} value={order.id}>#{order.order_number}</option>)}
-            </select>
-          </label>
-          <OrderTransport order={shipment} />
-        </section>}
-
         {/* Live GPS Telemetrics Tracker Component for Logistics Hub */}
-        {selectedBulk && <LiveGpsTracker key={selectedBulk.id} 
+        <LiveGpsTracker 
           targetId={selectedBulk?.order_number || "B1024"}
           orderTitle={`Real-time NH66 Corridor GPS: Order #${selectedBulk?.order_number || 'B1024'} (${selectedBulk?.crop_name || 'Produce'} to ${selectedBulk?.delivery_location || 'Manipal'})`}
-        />}
+        />
 
         {/* Bulk Selector Bar */}
         <div className="flex items-center gap-2 overflow-x-auto pb-1">
@@ -113,7 +83,7 @@ export default function LogisticsPage() {
             <button
               key={bo.id}
               data-testid={`select-logistics-${bo.order_number || bo.id}`}
-              onClick={() => setSelectedBulk(bo)}
+              onClick={() => handleSelectBulk(bo)}
               className={`px-3 py-1.5 text-xs font-bold rounded-xl transition ${selectedBulk?.id === bo.id ? 'bg-[#134E3A] text-white shadow' : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-100'}`}
             >
               Order #{bo.order_number} ({bo.crop_name} - {bo.delivery_location})
